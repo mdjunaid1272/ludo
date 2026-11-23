@@ -349,13 +349,8 @@ describe.each(VIEWPORTS)('layout for %s', (_name, vw, vh) => {
     expect(real(lb.seatFont)).toBeGreaterThanOrEqual(11 - slack);
   });
 
-  it('fits the menu button names under their pictures, readable and touch-sized', () => {
+  it('keeps the menu button pictures (their names are in them) touch-sized', () => {
     const m = l.menu;
-    // Names wrap at labelWrap (a little wider than the picture, but not into the next button: cells are 24 px apart).
-    expect(m.labelWrap).toBeLessThanOrEqual(m.buttonW + 24);
-    const longest = m.labelLines === 1 ? 'Player vs Computer' : 'Computer'; // on two lines the longest word has to fit
-    expect(estimateTextWidth(longest.length, m.labelFont)).toBeLessThanOrEqual(m.labelWrap);
-    expect(real(m.labelFont)).toBeGreaterThanOrEqual(MIN_TEXT - 0.5);
     expect(real(m.buttonW), 'picture width').toBeGreaterThanOrEqual(MIN_TOUCH - 0.5);
     expect(real(m.tileH), 'picture height').toBeGreaterThanOrEqual(MIN_TOUCH - 0.5);
   });

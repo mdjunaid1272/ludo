@@ -31,12 +31,12 @@ export class MenuScene extends Phaser.Scene {
     addText(this, cx, m.subtitleY, 'The classic race home', { fontSize: `${m.subtitleFont}px`, color: UI.muted }).setOrigin(0.5);
 
     const modes = [
-      { textureKey: 'btn-computer', label: 'Player vs Computer', onClick: () => this.openSetup('computer') },
-      { textureKey: 'btn-local', label: 'Local Multiplayer', onClick: () => this.openSetup('local') },
-      { textureKey: 'btn-online', label: 'Play Online', onClick: () => this.openSetup('online') },
-      { textureKey: 'btn-friends', label: 'With Friends', onClick: () => this.scene.start('OnlineScene', { intent: 'friends' }) },
+      { textureKey: 'btn-computer', onClick: () => this.openSetup('computer') },
+      { textureKey: 'btn-local', onClick: () => this.openSetup('local') },
+      { textureKey: 'btn-online', onClick: () => this.openSetup('online') },
+      { textureKey: 'btn-friends', onClick: () => this.scene.start('OnlineScene', { intent: 'friends' }) },
     ];
-    modes.forEach((mode, i) => new ImageButton(this, m.buttonXs[i], m.buttonYs[i], { ...mode, tileW: m.buttonW, tileH: m.tileH, cellH: m.buttonH, labelFont: m.labelFont, labelLines: m.labelLines, labelWrap: m.labelWrap }));
+    modes.forEach((mode, i) => new ImageButton(this, m.buttonXs[i], m.buttonYs[i], { ...mode, tileW: m.buttonW, tileH: m.tileH, cellH: m.buttonH }));
 
     // Settings: just the picture, in the top right corner.
     new ImageButton(this, m.settingsX, m.settingsY, {

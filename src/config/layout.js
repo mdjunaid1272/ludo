@@ -60,10 +60,9 @@ export function gameAreaFor(innerW, innerH, isTouch) {
 const makeUi = (scale) => (base, minReal) => Math.max(base, minReal / scale);
 
 export const MENU_BUTTONS = 4; // Player vs Computer, Local Multiplayer, Play Online, With Friends
-const MENU_LABEL_CHARS = 'Player vs Computer'.length; // the longest name shown under a picture
-const MENU_TILE_ASPECT = 0.89; // height / width of the picture on each splash button (img/buttons/*.png)
+const MENU_TILE_ASPECT = 0.971; // height / width of the picture on each splash button (img/buttons/*.png: 647 x 628)
 
-// The four mode buttons are pictures with their name underneath: a 2x2 grid in portrait, one row in landscape.
+// The four mode buttons are pictures with their name in them: a 2x2 grid in portrait, one row in landscape.
 // They share the space between the subtitle and the bottom of the screen; the pictures keep their wanted size when there is room
 // and shrink (never below a touchable size) when there is not.
 function menuLayout({ landscape, width, height, ui }) {
@@ -76,35 +75,21 @@ function menuLayout({ landscape, width, height, ui }) {
   const rows = MENU_BUTTONS / cols;
   const colGap = 24;
   const rowGap = 26;
-  const labelGap = 8;
-
   const top = head.subtitleY + head.subtitleFont + 24;
   const bottom = height - (landscape ? 20 : 36);
-  const labelWanted = ui(26, 14);
   const widest = Math.min(landscape ? 250 : 300, (width - 60 - colGap * (cols - 1)) / cols);
-  const tileFor = (lines) => Math.max(ui(0, MIN_TOUCH), Math.min(widest, (bottom - top - (rows - 1) * rowGap - rows * (labelGap + labelWanted * 1.3 * lines)) / (rows * MENU_TILE_ASPECT)));
-  // A name may be a little wider than its picture (the cells are colGap apart). When the longest does not fit on one
-  // line at a readable size, every name gets room for two lines and is wrapped.
-  const wrapFor = (w) => w + colGap - 4;
-  let labelLines = 1;
-  let tileW = tileFor(1);
-  if (estimateTextWidth(MENU_LABEL_CHARS, labelWanted) > wrapFor(tileW)) {
-    labelLines = 2;
-    tileW = tileFor(2);
-  }
-  const labelWrap = wrapFor(tileW);
-  const labelFont = labelLines === 1 ? labelWanted : Math.min(labelWanted, labelWrap / estimateTextWidth('Computer'.length, 1)); // 'Computer' is the longest word
+  const tileW = Math.max(ui(0, MIN_TOUCH), Math.min(widest, (bottom - top - (rows - 1) * rowGap) / (rows * MENU_TILE_ASPECT)));
   const tileH = tileW * MENU_TILE_ASPECT;
-  const cellH = tileH + labelGap + labelFont * 1.3 * labelLines;
+  const cellH = tileH; // no name under the picture: it is part of it
   const block = rows * cellH + (rows - 1) * rowGap;
   const first = top + (bottom - top - block) / 2 + cellH / 2; // centred in the free space
   const cx = width / 2;
   return {
     ...head,
-    // Each button is a cell: the picture (tileW x tileH) with its name below, cellH tall in all. Positions are the cell's centre.
+    // Each button is a cell: the picture, tileW x tileH. Positions are the cell's centre.
     buttonXs: Array.from({ length: MENU_BUTTONS }, (_, i) => cx + ((i % cols) - (cols - 1) / 2) * (tileW + colGap)),
     buttonYs: Array.from({ length: MENU_BUTTONS }, (_, i) => first + Math.floor(i / cols) * (cellH + rowGap)),
-    buttonW: tileW, buttonH: cellH, tileH, labelFont, labelLines, labelWrap,
+    buttonW: tileW, buttonH: cellH, tileH,
     ...corner,
     profile,
   };

@@ -1,7 +1,7 @@
-import computerUrl from '../../img/buttons/player-vs-computer-button.png';
-import friendsUrl from '../../img/buttons/with-friends-button.png';
-import localUrl from '../../img/buttons/local-multiplayer-button.png';
-import onlineUrl from '../../img/buttons/play-online-button.png';
+import computerUrl from '../../img/buttons/Player-Computer.png';
+import friendsUrl from '../../img/buttons/with-friends.png';
+import localUrl from '../../img/buttons/Local-multiplayer.png';
+import onlineUrl from '../../img/buttons/play-online.png';
 import menuButtonUrl from '../../img/buttons/menu-button-small.png'; // 256 px copies of menu-button.png and restart-button.png (tools/shrinkImage.mjs)
 import restartButtonUrl from '../../img/buttons/restart-button-small.png';
 import backButtonUrl from '../../img/buttons/back-button-small.png'; // 640 px copies of back-button.png, cancel-button.png and reset-button.png
