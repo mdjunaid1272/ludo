@@ -46,6 +46,8 @@ describe('buttons labelled Back, Cancel or Reset defaults', () => {
       back: 'btn-back',
       cancel: 'btn-cancel',
       'reset defaults': 'btn-reset',
+      save: 'btn-save',
+      start: 'btn-start',
       red: 'btn-color-red',
       green: 'btn-color-green',
       yellow: 'btn-color-yellow',
