@@ -1,4 +1,4 @@
-﻿import Phaser from 'phaser';
+import Phaser from 'phaser';
 import { BUTTON_PICTURES } from '../config/assets.js';
 import { addText } from '../ui/SpriteText.js';
 import { UI } from '../ui/theme.js';
@@ -59,6 +59,7 @@ export class Button extends Phaser.GameObjects.Container {
       if (h * aspect > this.w * PICTURE_MAX_WIDTH) h = (this.w * PICTURE_MAX_WIDTH) / aspect;
       picture.setDisplaySize(h * aspect, h).setAlpha(this.enabled ? 1 : 0.5);
       this.add(picture);
+      this.bringToTop?.(this.bg); // the ring of a marked choice lies over the picture
       this.picture = picture;
     }
     this.title.setVisible(!this.picture);
@@ -67,6 +68,12 @@ export class Button extends Phaser.GameObjects.Container {
   drawBg() {
     if (this.picture) {
       this.bg.clear(); // the picture is the whole button
+      if (this.outlineColor !== 0xffffff) {
+        // a marked choice (for example the colour picked last time) is ringed, as the drawn buttons are
+        const pw = this.picture.displayWidth * 0.94;
+        const ph = this.picture.displayHeight * 0.9;
+        this.bg.lineStyle(4, this.outlineColor, 1).strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, Math.min(22, ph / 3));
+      }
       return;
     }
     const { w, h } = this;

@@ -42,7 +42,15 @@ const make = (scene, label, extra = {}) => new Button(scene, 0, 0, { label, colo
 
 describe('buttons labelled Back, Cancel or Reset defaults', () => {
   it('know their pictures', () => {
-    expect(BUTTON_PICTURES).toEqual({ back: 'btn-back', cancel: 'btn-cancel', 'reset defaults': 'btn-reset' });
+    expect(BUTTON_PICTURES).toEqual({
+      back: 'btn-back',
+      cancel: 'btn-cancel',
+      'reset defaults': 'btn-reset',
+      red: 'btn-color-red',
+      green: 'btn-color-green',
+      yellow: 'btn-color-yellow',
+      blue: 'btn-color-blue',
+    });
   });
 
   it('show the picture instead of the drawn button and the text', () => {

@@ -7,6 +7,10 @@ import restartButtonUrl from '../../img/buttons/restart-button-small.png';
 import backButtonUrl from '../../img/buttons/back-button-small.png'; // 640 px copies of back-button.png, cancel-button.png and reset-button.png
 import cancelButtonUrl from '../../img/buttons/cancel-button-small.png';
 import resetButtonUrl from '../../img/buttons/reset-button-small.png';
+import redColorUrl from '../../img/buttons/Red.png'; // the colour buttons of the setup popup (the label is in the picture)
+import greenColorUrl from '../../img/buttons/Green.png';
+import yellowColorUrl from '../../img/buttons/Yellow.png';
+import blueColorUrl from '../../img/buttons/Blue.png';
 import settingsUrl from '../../img/buttons/setting-button-small.png'; // a 320 px copy of setting-button.png (tools/shrinkImage.mjs)
 import backgroundUrl from '../../img/elements/bg-small.png';
 import boardUrl from '../../img/elements/board.png';
@@ -48,10 +52,15 @@ export const MENU_BUTTON_IMAGES = [
   { key: 'btn-back', url: backButtonUrl }, // the Back, Cancel and Reset defaults buttons (see BUTTON_PICTURES)
   { key: 'btn-cancel', url: cancelButtonUrl },
   { key: 'btn-reset', url: resetButtonUrl },
+  { key: 'btn-color-red', url: redColorUrl },
+  { key: 'btn-color-green', url: greenColorUrl },
+  { key: 'btn-color-yellow', url: yellowColorUrl },
+  { key: 'btn-color-blue', url: blueColorUrl },
 ];
 
 // A text button whose label is one of these shows the picture instead (the label, lower-cased, is the key).
-export const BUTTON_PICTURES = { back: 'btn-back', cancel: 'btn-cancel', 'reset defaults': 'btn-reset' };
+export const BUTTON_PICTURES = { back: 'btn-back', cancel: 'btn-cancel', 'reset defaults': 'btn-reset',
+  red: 'btn-color-red', green: 'btn-color-green', yellow: 'btn-color-yellow', blue: 'btn-color-blue' };
 
 // The board, the four pieces and the wooden background (img/elements, made by tools/buildElements.mjs). If one is missing the
 // game falls back to drawing it with shapes.
