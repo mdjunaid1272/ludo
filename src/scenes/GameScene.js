@@ -10,8 +10,8 @@ import { assignAvatars, newAvatarSeed } from '../game/avatars.js';
 import { botName } from '../game/botNames.js';
 import { chooseMove } from '../game/ai.js';
 import { GameState, PHASE } from '../game/GameState.js';
-import { perspectiveColors } from '../game/perspective.js';
-import { IN_YARD } from '../game/path.js';
+import { localSeating, perspectiveColors } from '../game/perspective.js';
+import { IN_YARD, PLAYER_IDS } from '../game/path.js';
 import { computersFor, seatsFor } from '../game/settings.js';
 import { TurnController } from '../game/TurnController.js';
 import { COOLDOWN_MS, cooldownGroup, reactionById } from '../online/reactions.js';
@@ -62,7 +62,9 @@ export class GameScene extends Phaser.Scene {
     this.sceneData = { ...this.sceneData, settings };
     const mode = this.sceneData.mode ?? 'local';
     // The setup popup passes the seating (colours in turn order); without it, use the last saved choice.
-    const seats = this.sceneData.players ?? (mode === 'computer' ? seatsFor(settings.vsPlayers, settings.humanColor) : settings.localColors);
+    const picked = this.sceneData.players ?? (mode === 'computer' ? seatsFor(settings.vsPlayers, settings.humanColor) : settings.localColors);
+    // In Local Multiplayer the chosen colours are what people see, so find the seats the board paints in them.
+    const seats = mode === 'local' ? localSeating(picked) : picked;
     this.state = this.resumeState ?? new GameState({ players: seats, rules: settings.rules });
     const players = this.state.players;
     const computers = computersFor(mode, players);
@@ -70,11 +72,12 @@ export class GameScene extends Phaser.Scene {
     const avatarSeed = this.sceneData.avatarSeed ?? newAvatarSeed();
     this.sceneData = { ...this.sceneData, avatarSeed };
 
-    // The board is turned so that the first (main) player's colour, and so their die, is in the bottom left corner:
-    // against the computer and in Local Multiplayer.
-    setBoardRotation(mode === 'computer' || mode === 'local' ? turnsToBottomLeft(players[0]) : 0);
-    drawBoard(this, { activePlayers: players });
-    drawSafeCells(this);
+    // The board is turned so that the first (main) player's seat, and so their die, is in the bottom left corner, and the board
+    // picture with their colour there is shown.
+    setBoardRotation(turnsToBottomLeft(players[0]));
+    const palette = makePalette(perspectiveColors({ seat: players[0], seats: PLAYER_IDS }));
+    drawBoard(this, { activePlayers: players, palette });
+    drawSafeCells(this, palette);
 
     const animator = new Animator(this);
     const view = new PhaserGameView(this, animator, this.state, {
@@ -85,6 +88,7 @@ export class GameScene extends Phaser.Scene {
       onPlayAgain: () => this.restart(),
       onExit: () => this.toMenu(),
       computers,
+      palette,
       vsComputer: mode === 'computer',
       // Against the computer your own name is shown under your avatar, and ordinary-looking usernames under the others'
       // (the same ones all game: they come from the avatar seed, which survives a rotated screen).
@@ -125,10 +129,10 @@ export class GameScene extends Phaser.Scene {
     const players = this.state.players;
 
     setBoardRotation(turnsToBottomLeft(session.color)); // your colour in the bottom left corner
-    // Everybody sees their own seat in the colour they asked for, and the others in different colours (the game itself only knows seats).
-    this.palette = makePalette(perspectiveColors({ seat: session.color, preferred: session.preferred, seats: players }));
+    // Everybody sees their own seat in the colour they asked for, and the others as that board paints them (the game itself only knows seats).
+    this.palette = makePalette(perspectiveColors({ seat: session.color, preferred: session.preferred, seats: PLAYER_IDS }));
     drawBoard(this, { activePlayers: players, palette: this.palette });
-    drawSafeCells(this);
+    drawSafeCells(this, this.palette);
 
     const animator = new Animator(this);
     this.toast = new Toast(this);

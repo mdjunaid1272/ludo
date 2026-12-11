@@ -1,14 +1,16 @@
 import fs from 'node:fs';
-import { BOARD_MARGIN_CELLS } from '../src/config/boardPicture.js';
+import { BOARD_MARGIN_CELLS, BOARD_YARDS } from '../src/config/boardPicture.js';
+import { HOME_LANE_CELLS, PLAYER_IDS, START_INDEX, TRACK_CELLS } from '../src/game/path.js';
 import { POPUPS, POPUP_MADE_WIDTH } from '../src/config/setupPopup.js';
 import { decodePng, downscale, encodePng } from './png.mjs';
 
 // Prepares the pictures in img/elements for the game (npm run build:elements). The originals stay as they are; the game loads
 // the files made here:
-//   board.png        the board (from ludo-board3.png), turned a quarter so the colours sit in the game's corners, and warped so that every
-//                    cell is exactly the same size and the 15 x 15 cells fill the picture (the artwork's cells vary a little in size and
-//                    the grid is not centred in it, which the game's square grid cannot follow). A small margin of the artwork round the
-//                    grid is kept (BOARD_MARGIN_CELLS), so the yards' rims are not cut off.
+//   board-<colour>.png   the four boards (from Numberless-Ludo-Board-Sprite-Sheet1..4.png), one with each colour's yard bottom left,
+//                    warped so that every cell is exactly the same size and the 15 x 15 cells fill the picture (the artwork's cells
+//                    vary a little in size). A small margin of the artwork round the grid is kept (BOARD_MARGIN_CELLS), so the yards'
+//                    rims are not cut off. The four originals all have the same path colours, so each path (and its part of the
+//                    middle) is replaced by the artwork's own path of the right colour, turned into place, to match the yards.
 //   board-top.png, board-bottom.png   the water of ludo-board3.png above and below the board, as it is in the artwork (not turned or
 //                    warped), as wide as board.png; the edge next to the board fades out, over the margin, into board.png
 //   setup-popup.png, setup-popup-local.png   the "How many players?" popups of Player vs Computer and Local Multiplayer from img/UI boards,
@@ -25,12 +27,12 @@ const write = (name, image) => {
 };
 
 // --- the board -----------------------------------------------------------------------------------------------------------
-// ludo-board3.png has green top left, orange top right, blue bottom right and red bottom left. The game has red top left, then green,
-// yellow and blue clockwise, so the picture is turned a quarter clockwise first. These are where the 16 grid lines are in the TURNED picture
-// (1283 x 1226), in its pixels, measured from the stone tiles (see docs/ASSETS.md).
-const XS = [86, 174, 255, 333, 409, 486, 558, 639, 717, 792, 871, 949, 1029, 1109, 1191, 1269];
-const YS = [24, 104, 184, 261, 336, 410, 473, 555, 642, 724, 798, 875, 953, 1035, 1116, 1199];
-const CELL_PX = 64; // pixels per cell in the made picture
+// Which original has which colour's yard bottom left.
+const SHEETS = { red: 1, blue: 2, yellow: 3, green: 4 };
+// Where the 16 grid lines are in the originals (812 x 816), in their pixels, measured from the stone tiles (see docs/ASSETS.md).
+const XS = [130, 172, 209, 245, 280, 315, 347, 385, 423, 459, 495, 531, 567, 604, 642, 683];
+const YS = [128, 165, 201, 237, 274, 310, 346, 383, 419, 453, 488, 523, 559, 596, 632, 680];
+const CELL_PX = 48; // pixels per cell in the made picture (the originals have about 37)
 
 // ludo-board3.png (1226 x 2212) is a board (1226 x 1283) standing on a taller canvas of water: the board starts BOARD3_TOP rows down.
 // The board is cut out of it for board.png; the water above and below it becomes the two strips.
@@ -39,21 +41,6 @@ const BOARD3_ROWS = 1283;
 const EDGE_ROWS = 4; // the artwork's outermost rows are partly see-through, they are left out
 function cropRows(src, top, rows) {
   return { width: src.width, height: rows, pixels: Buffer.from(src.pixels.subarray(top * src.width * 4, (top + rows) * src.width * 4)) };
-}
-
-// The picture turned a quarter clockwise: pixel (x, y) of the result is pixel (y, height - 1 - x) of the original.
-function turnClockwise(src) {
-  const width = src.height;
-  const height = src.width;
-  const pixels = Buffer.alloc(width * height * 4);
-  for (let y = 0; y < height; y++) {
-    for (let x = 0; x < width; x++) {
-      const from = ((src.height - 1 - x) * src.width + y) * 4;
-      const to = (y * width + x) * 4;
-      for (let c = 0; c < 4; c++) pixels[to + c] = src.pixels[from + c];
-    }
-  }
-  return { width, height, pixels };
 }
 
 function bilinear(src, x, y) {
@@ -69,8 +56,46 @@ function bilinear(src, x, y) {
   return out;
 }
 
-function buildBoard() {
-  const src = turnClockwise(cropRows(read('ludo-board3.png'), BOARD3_TOP, BOARD3_ROWS));
+// The artwork's paths, clockwise from the left one: their colours, and their coloured cells (the start cell and the home column).
+const ART_PATHS = ['green', 'yellow', 'blue', 'red'];
+const PATH_EDGE = 4; // the paint reaches a few pixels past its cells in the artwork
+const PATH_CELLS = PLAYER_IDS.map((seat) => [...HOME_LANE_CELLS[seat], TRACK_CELLS[START_INDEX[seat]]]);
+
+// Replaces each path of the square `board` by the path of the colour its yard has, copied from where the artwork has it and turned
+// into place. The grid is square and the same on all four sides, so a turned path lands exactly on the cells.
+function matchPaths(board, colour) {
+  const { width: n, pixels } = board;
+  const art = Buffer.from(pixels);
+  const margin = (n - CELL_PX * 15) / 2;
+  const [bottomLeft, topLeft, topRight, bottomRight] = BOARD_YARDS[colour];
+  [topLeft, topRight, bottomRight, bottomLeft].forEach((wanted, path) => {
+    const turns = (path - ART_PATHS.indexOf(wanted) + 4) % 4;
+    if (turns === 0) return;
+    const copy = (x, y) => {
+      let sx = x;
+      let sy = y;
+      for (let i = 0; i < turns; i++) [sx, sy] = [sy, n - 1 - sx];
+      art.copy(pixels, (y * n + x) * 4, (sy * n + sx) * 4, (sy * n + sx) * 4 + 4);
+    };
+    for (const [c, r] of PATH_CELLS[path]) {
+      for (let y = margin + r * CELL_PX - PATH_EDGE; y < margin + (r + 1) * CELL_PX + PATH_EDGE; y++) {
+        for (let x = margin + c * CELL_PX - PATH_EDGE; x < margin + (c + 1) * CELL_PX + PATH_EDGE; x++) copy(x, y);
+      }
+    }
+    // this path's quarter of the middle square: the triangle on its side
+    for (let y = margin + 6 * CELL_PX; y < margin + 9 * CELL_PX; y++) {
+      for (let x = margin + 6 * CELL_PX; x < margin + 9 * CELL_PX; x++) {
+        const dx = x + 0.5 - n / 2;
+        const dy = y + 0.5 - n / 2;
+        const side = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 2) : dy < 0 ? 1 : 3;
+        if (side === path) copy(x, y);
+      }
+    }
+  });
+}
+
+function buildBoard(colour, sheet) {
+  const src = read(`Numberless-Ludo-Board-Sprite-Sheet${sheet}.png`);
   const margin = Math.round(BOARD_MARGIN_CELLS * CELL_PX);
   const size = CELL_PX * 15 + 2 * margin;
   const pixels = Buffer.alloc(size * size * 4);
@@ -94,7 +119,8 @@ function buildBoard() {
     }
   }
   for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255; // (the artwork has a few see-through pixels at its very edges)
-  write('board.png', { width: size, height: size, pixels });
+  matchPaths({ width: size, pixels }, colour);
+  write(`board-${colour}.png`, { width: size, height: size, pixels });
 }
 
 // The water above and below the board: cut from the artwork, made as wide as board.png, and faded out at the edge next to the board
@@ -197,7 +223,7 @@ function buildToken(colour, file) {
   write(`token-${colour}.png`, downscale({ width: side, height: side, pixels: square }, TOKEN_PX / side));
 }
 
-buildBoard();
+for (const [colour, sheet] of Object.entries(SHEETS)) buildBoard(colour, sheet);
 buildStrips();
 buildSetupPopups();
 buildDice();

@@ -1,6 +1,6 @@
 ﻿import { CELL } from '../config/constants.js';
 import { layout } from '../config/layout.js';
-import { PLAYER_IDS } from '../game/path.js';
+import { PLAYER_IDS, setYardTurns } from '../game/path.js';
 
 // The board can be turned in quarter turns, so that the player's own colour is always in the bottom left corner.
 // Everything that draws or places something on the board goes through this file, so the turn is applied in one place:
@@ -10,6 +10,7 @@ let quarterTurns = 0; // clockwise
 
 export const setBoardRotation = (turns) => {
   quarterTurns = ((Math.round(turns) % 4) + 4) % 4;
+  setYardTurns(quarterTurns); // the yards' token spots belong to places on screen
 };
 export const getBoardRotation = () => quarterTurns;
 

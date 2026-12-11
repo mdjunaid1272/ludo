@@ -15,7 +15,10 @@ import saveButtonUrl from '../../img/buttons/save-button-small.png'; // 640 px c
 import startButtonUrl from '../../img/buttons/start-button-small.png';
 import settingsUrl from '../../img/buttons/setting-button-small.png'; // a 320 px copy of setting-button.png (tools/shrinkImage.mjs)
 import backgroundUrl from '../../img/elements/bg-small.png';
-import boardUrl from '../../img/elements/board.png';
+import boardBlueUrl from '../../img/elements/board-blue.png';
+import boardGreenUrl from '../../img/elements/board-green.png';
+import boardRedUrl from '../../img/elements/board-red.png';
+import boardYellowUrl from '../../img/elements/board-yellow.png';
 import setupPopupLocalUrl from '../../img/elements/setup-popup-local.png';
 import setupPopupUrl from '../../img/elements/setup-popup.png';
 import diceUrl from '../../img/elements/dice.png';
@@ -68,7 +71,8 @@ export const BUTTON_PICTURES = { back: 'btn-back', cancel: 'btn-cancel', 'reset 
 
 // The board, the four pieces and the wooden background (img/elements, made by tools/buildElements.mjs). If one is missing the
 // game falls back to drawing it with shapes.
-export const BOARD_IMAGE = 'board-img';
+// One board for each colour, with that colour's yard bottom left (see BOARD_YARDS in boardPicture.js).
+export const BOARD_IMAGES = { red: 'board-red', green: 'board-green', yellow: 'board-yellow', blue: 'board-blue' };
 export const BACKGROUND_IMAGE = 'bg-img';
 export const BOARD_TOP_IMAGE = 'board-top'; // the water of the board artwork above and below the board
 export const BOARD_BOTTOM_IMAGE = 'board-bottom';
@@ -78,7 +82,10 @@ export const DICE_SHEET = { key: 'dice-faces', url: diceUrl, frameWidth: 128, fr
 export const SETUP_POPUP_IMAGES = { computer: 'setup-popup', local: 'setup-popup-local' };
 export const tokenImageKey = (colorId) => `token-${colorId}`;
 export const ELEMENT_IMAGES = [
-  { key: BOARD_IMAGE, url: boardUrl },
+  { key: BOARD_IMAGES.red, url: boardRedUrl },
+  { key: BOARD_IMAGES.green, url: boardGreenUrl },
+  { key: BOARD_IMAGES.yellow, url: boardYellowUrl },
+  { key: BOARD_IMAGES.blue, url: boardBlueUrl },
   { key: BACKGROUND_IMAGE, url: backgroundUrl },
   { key: SETUP_POPUP_IMAGES.computer, url: setupPopupUrl },
   { key: SETUP_POPUP_IMAGES.local, url: setupPopupLocalUrl },

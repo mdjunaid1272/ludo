@@ -142,23 +142,6 @@ describe('positionFor', () => {
       }
     }
   });
-
-  it('puts every yard spot where a hole of the board picture is (measured from img/elements/ludo-board2.png, turned a quarter)', () => {
-    // hole centres in cells from the picture's top left corner, found by tools/holes scan; the game must agree with them within 0.05 cell
-    const holes = {
-      red: [[1.77, 1.76], [3.5, 1.76], [1.75, 3.49], [3.49, 3.49]],
-      green: [[11.53, 1.8], [13.13, 1.81], [11.55, 3.51], [13.12, 3.51]],
-      yellow: [[11.59, 11.62], [13.17, 11.62], [11.57, 13.26], [13.17, 13.26]],
-      blue: [[1.75, 11.6], [3.46, 11.6], [1.75, 13.25], [3.46, 13.25]],
-    };
-    for (const id of PLAYER_IDS) {
-      holes[id].forEach(([x, y], i) => {
-        const spot = positionFor(id, IN_YARD, i);
-        expect(Math.abs(spot.gx - x), `${id} ${i} x`).toBeLessThan(0.06);
-        expect(Math.abs(spot.gy - y), `${id} ${i} y`).toBeLessThan(0.06);
-      });
-    }
-  });
 });
 
 describe('absIndexFor', () => {

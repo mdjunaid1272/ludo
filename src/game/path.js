@@ -38,13 +38,15 @@ export const HOME_SPOT = {
   blue: [7.5, 8.2],
 };
 
-// Token spots inside each yard, as offsets from the yard corner, one set per colour: they are the four holes of that yard in the
-// board picture (img/elements/board.png, measured from it). The yards in the artwork are not centred on their 6 x 6 corner squares.
+// Token spots inside each yard, as offsets from the yard corner: the four holes of that yard in the board pictures
+// (img/elements/board-*.png, measured from them). The yards in the artwork are not centred on their 6 x 6 corner squares.
+// The pictures are never turned, so each set belongs to a place on screen, named after the seat that is there on an unturned board
+// (red top left, green top right, yellow bottom right, blue bottom left).
 export const YARD_SLOTS = {
-  red: [[1.76, 1.76], [3.5, 1.76], [1.76, 3.49], [3.5, 3.49]],
-  green: [[2.54, 1.8], [4.13, 1.8], [2.54, 3.51], [4.13, 3.51]],
-  yellow: [[2.58, 2.62], [4.17, 2.62], [2.58, 4.26], [4.17, 4.26]],
-  blue: [[1.75, 2.6], [3.46, 2.6], [1.75, 4.25], [3.46, 4.25]],
+  red: [[1.76, 1.92], [3.49, 1.92], [1.76, 3.53], [3.49, 3.53]],
+  green: [[2.63, 1.92], [4.3, 1.92], [2.63, 3.53], [4.3, 3.53]],
+  yellow: [[2.63, 2.67], [4.3, 2.67], [2.63, 4.28], [4.3, 4.28]],
+  blue: [[1.73, 2.67], [3.49, 2.67], [1.73, 4.28], [3.49, 4.28]],
 };
 export const YARD_CORNER = { red: [0, 0], green: [9, 0], yellow: [9, 9], blue: [0, 9] };
 
@@ -58,13 +60,26 @@ export const FINISHED = 56;
 
 const centre = ([c, r]) => ({ gx: c + 0.5, gy: r + 0.5 });
 
+// How many clockwise quarter turns the board is shown with (set by board/geometry.js).
+let yardTurns = 0;
+export const setYardTurns = (turns) => {
+  yardTurns = turns;
+};
+
+// The grid position (before the board's turn) that lands, once turned, in a hole of the yard where `color`'s yard appears on screen.
+function yardSpot(color, tokenIndex) {
+  const place = PLAYER_IDS[(PLAYER_IDS.indexOf(color) + yardTurns) % 4];
+  const [cc, cr] = YARD_CORNER[place];
+  const [dx, dy] = YARD_SLOTS[place][tokenIndex];
+  let x = cc + dx;
+  let y = cr + dy;
+  for (let i = yardTurns; i % 4 !== 0; i++) [x, y] = [15 - y, x];
+  return { gx: x, gy: y };
+}
+
 // Grid position of a token for a given colour, progress and token index (yard spot).
 export function positionFor(color, progress, tokenIndex) {
-  if (progress === IN_YARD) {
-    const [cc, cr] = YARD_CORNER[color];
-    const [dx, dy] = YARD_SLOTS[color][tokenIndex];
-    return { gx: cc + dx, gy: cr + dy };
-  }
+  if (progress === IN_YARD) return yardSpot(color, tokenIndex);
   if (progress <= LAST_TRACK_STEP) {
     return centre(TRACK_CELLS[(START_INDEX[color] + progress) % TRACK_LENGTH]);
   }

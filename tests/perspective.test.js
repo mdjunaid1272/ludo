@@ -45,10 +45,9 @@ describe('perspectiveColors: how one screen paints the seats', () => {
     }
   });
 
-  it('keeps the usual colours when nobody clashes', () => {
-    expect(perspectiveColors({ seat: 'green', preferred: 'green', seats: PLAYER_IDS })).toEqual(identityColors());
-    // somebody else's seat keeps its colour when the colour is free
-    expect(perspectiveColors({ seat: 'red', preferred: 'blue', seats: ['red', 'green', 'blue'] })).toEqual({ red: 'blue', green: 'green', blue: 'red' });
+  it('paints the seats as the board of your colour has its yards', () => {
+    expect(perspectiveColors({ seat: 'red', preferred: 'red', seats: PLAYER_IDS })).toEqual(identityColors());
+    expect(perspectiveColors({ seat: 'red', preferred: 'blue', seats: PLAYER_IDS })).toEqual({ red: 'blue', green: 'yellow', yellow: 'green', blue: 'red' });
   });
 
   it('is deterministic: the same input (in any order) gives the same map', () => {
@@ -58,8 +57,9 @@ describe('perspectiveColors: how one screen paints the seats', () => {
   });
 
   it('uses the seat\'s own colour when no preference is known', () => {
-    expect(perspectiveColors({ seat: 'green', preferred: null, seats: ['red', 'green'] })).toEqual({ red: 'red', green: 'green' });
-    expect(perspectiveColors({ seat: 'green', preferred: 'purple', seats: ['red', 'green'] })).toEqual({ red: 'red', green: 'green' });
+    for (const preferred of [null, 'purple']) {
+      expect(perspectiveColors({ seat: 'green', preferred, seats: PLAYER_IDS }).green).toBe('green');
+    }
   });
 });
 

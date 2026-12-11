@@ -1,3 +1,4 @@
+import { BOARD_YARDS } from '../config/boardPicture.js';
 import { PLAYER_IDS } from './path.js';
 
 // Seats and colours are two different things.
@@ -5,39 +6,25 @@ import { PLAYER_IDS } from './path.js';
 // A SEAT (one of PLAYER_IDS: 'red', 'green', 'yellow', 'blue') is who plays where on the board: it decides the yard,
 // the track, the turn order and who owns which token. Seats are unique, the server decides them, and nothing here changes them.
 //
-// A DISPLAY COLOUR is only how one screen paints a seat. In an online game everybody may ask for the same favourite
-// colour, so each screen builds its own map from seats to display colours: your own seat is painted in the colour
-// you asked for, and every other seat gets a different colour. Two screens may paint the same seat differently.
+// A DISPLAY COLOUR is only how one screen paints a seat. Each screen shows the board picture that has its own player's colour
+// bottom left, and paints every seat in the colour that picture has in the seat's yard. Two screens may paint the same seat differently.
 
-// Returns { [seat]: displayColour } for the screen of the person sitting at `seat` who asked for `preferred`.
-//   seats      - every seat in the game (the order does not matter; the result does not depend on it)
-//   Own seat   - preferred (or the seat's own colour when nothing was asked for).
-//   Other seats - keep their own colour when it is not taken yet, so a screen with no clash looks like the usual board;
-//                 a seat whose colour is taken gets the first unused colour, in the fixed order of PLAYER_IDS, so the
-//                 same input always gives the same map.
-// Every seat gets a different colour, as long as there are no more seats than colours.
+// Returns { [seat]: displayColour } for the screen of the person sitting at `seat` who asked for `preferred` (their own seat's
+// colour when nothing was asked for). `seats` lists the seats wanted in the result. Every seat gets a different colour.
 export function perspectiveColors({ seat, preferred = null, seats }) {
-  const map = {};
-  const used = new Set();
   const mine = PLAYER_IDS.includes(preferred) ? preferred : seat;
-  if (seats.includes(seat)) {
-    map[seat] = mine;
-    used.add(mine);
-  }
-  const others = PLAYER_IDS.filter((s) => s !== seat && seats.includes(s));
-  for (const s of others) {
-    if (!used.has(s)) {
-      map[s] = s;
-      used.add(s);
-    }
-  }
-  for (const s of others) {
-    if (map[s]) continue;
-    const free = PLAYER_IDS.find((c) => !used.has(c));
-    map[s] = free;
-    used.add(free);
-  }
-  return map;
+  const own = PLAYER_IDS.indexOf(seat);
+  return Object.fromEntries(seats.map((s) => [s, BOARD_YARDS[mine][(PLAYER_IDS.indexOf(s) - own + 4) % 4]]));
+}
+
+// Local Multiplayer: the people choose colours, and this gives the seats that are painted in those colours on the board of the first
+// one, in turn order (clockwise) starting with that first player.
+export function localSeating(colors) {
+  const first = colors[0];
+  const shown = perspectiveColors({ seat: first, seats: PLAYER_IDS });
+  const start = PLAYER_IDS.indexOf(first);
+  const clockwise = PLAYER_IDS.map((_, i) => PLAYER_IDS[(start + i) % 4]);
+  return clockwise.filter((s) => colors.includes(shown[s]));
 }
 
 // The same colours for every seat: how local games and games against the computer are shown.

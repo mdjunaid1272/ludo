@@ -1,10 +1,13 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { drawBoard } from '../src/board/drawBoard.js';
-import { BOARD_BOTTOM_IMAGE, BOARD_IMAGE, BOARD_TOP_IMAGE } from '../src/config/assets.js';
+import { BOARD_BOTTOM_IMAGE, BOARD_IMAGES, BOARD_TOP_IMAGE } from '../src/config/assets.js';
 import { BOARD_MARGIN_CELLS, PICTURE_CELLS } from '../src/config/boardPicture.js';
 import { BOARD, computeLayout, layout } from '../src/config/layout.js';
 import { decodePng } from '../tools/png.mjs';
+
+// An unturned board with every seat in its own colour has the blue seat bottom left.
+const BOARD_IMAGE = BOARD_IMAGES.blue;
 
 // A recording stand-in for a scene that has the board picture (and, unless `strips` is false, the two water pictures) loaded.
 function stripScene({ strips = true } = {}) {
@@ -77,7 +80,7 @@ describe('the water of the board artwork above and below the board', () => {
 });
 
 describe('the water pictures (img/elements/board-top.png and board-bottom.png)', () => {
-  const board = decodePng(fs.readFileSync(new URL('../img/elements/board.png', import.meta.url)));
+  const board = decodePng(fs.readFileSync(new URL('../img/elements/board-red.png', import.meta.url)));
   const top = decodePng(fs.readFileSync(new URL('../img/elements/board-top.png', import.meta.url)));
   const bottom = decodePng(fs.readFileSync(new URL('../img/elements/board-bottom.png', import.meta.url)));
   const alpha = (im, x, y) => im.pixels[(y * im.width + x) * 4 + 3];

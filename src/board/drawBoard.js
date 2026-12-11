@@ -1,36 +1,18 @@
-import { BOARD_BOTTOM_IMAGE, BOARD_IMAGE, BOARD_TOP_IMAGE } from '../config/assets.js';
+import { BOARD_BOTTOM_IMAGE, BOARD_IMAGES, BOARD_TOP_IMAGE } from '../config/assets.js';
 import { CELL, COLORS, PLAYERS } from '../config/constants.js';
 import { BOARD, layout } from '../config/layout.js';
-import { HOME_LANE_CELLS, START_INDEX, TRACK_CELLS, YARD_CORNER, YARD_SLOTS } from '../game/path.js';
+import { HOME_LANE_CELLS, PLAYER_IDS, START_INDEX, TRACK_CELLS, YARD_CORNER, YARD_SLOTS } from '../game/path.js';
 import { IDENTITY_PALETTE } from '../config/palette.js';
 import { addText } from '../ui/SpriteText.js';
-import { getBoardRotation, gridRect, gridToPixel, rotateVector } from './geometry.js';
-import { boardRegions } from './boardRegions.js';
-import { isIdentity, mappingKey, recolor } from './recolor.js';
+import { getBoardRotation, gridRect, gridToPixel, rotateVector, turnsToBottomLeft } from './geometry.js';
 import { BOARD_MARGIN_CELLS, PICTURE_CELLS } from '../config/boardPicture.js';
 
-// The board picture (img/elements/board.png) for this screen's colours, as the key of a loaded texture: the picture itself when every
-// seat is painted in its own colour, otherwise a copy repainted for the palette (made once and kept). Null when the picture is not
-// loaded (tests, or it failed to load): the board is then drawn with shapes.
+// The board picture for this screen, as the key of a loaded texture: the one whose bottom left yard has the colour of the seat that is
+// bottom left. Null when the picture is not loaded (tests, or it failed to load): the board is then drawn with shapes.
 function boardTexture(scene, palette) {
-  const textures = scene.textures;
-  if (!textures?.exists?.(BOARD_IMAGE)) return null;
-  const mapping = Object.fromEntries(PLAYERS.map((p) => [p.id, palette.colorId(p.id)]));
-  if (isIdentity(mapping)) return BOARD_IMAGE;
-  const key = `${BOARD_IMAGE}:${mappingKey(mapping)}`;
-  if (textures.exists(key)) return key;
-  const source = textures.get(BOARD_IMAGE).getSourceImage();
-  const canvas = globalThis.document?.createElement('canvas');
-  if (!canvas) return BOARD_IMAGE;
-  canvas.width = source.width;
-  canvas.height = source.height;
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  ctx.drawImage(source, 0, 0);
-  const pixels = ctx.getImageData(0, 0, canvas.width, canvas.height);
-  recolor(pixels.data, mapping, boardRegions(canvas.width));
-  ctx.putImageData(pixels, 0, 0);
-  textures.addCanvas(key, canvas);
-  return key;
+  const seat = PLAYER_IDS.find((id) => turnsToBottomLeft(id) === getBoardRotation());
+  const key = BOARD_IMAGES[palette.colorId(seat)];
+  return scene.textures?.exists?.(key) ? key : null;
 }
 
 // The water of the board artwork (ludo-board3.png) above and below the board, as it is in the artwork: two pictures as wide as the board
@@ -49,13 +31,13 @@ function drawBoardWater(scene, middle, size) {
   place(BOARD_BOTTOM_IMAGE, middle.y + size / 2 - overlap, 0);
 }
 
-// Puts the board picture on the screen, turned with the board. Returns true if it did.
+// Puts the board picture on the screen (never turned: there is one for each bottom left colour). Returns true if it did.
 function drawBoardPicture(scene, palette) {
   const key = boardTexture(scene, palette);
   if (!key) return false;
   const middle = gridToPixel(7.5, 7.5);
   const size = (BOARD * PICTURE_CELLS) / 15; // the picture shows a little more than the 15 x 15 cells (see config/boardPicture.js)
-  scene.add.image(middle.x, middle.y, key).setDisplaySize(size, size).setAngle(getBoardRotation() * 90);
+  scene.add.image(middle.x, middle.y, key).setDisplaySize(size, size);
   drawBoardWater(scene, middle, size); // (made after the board, so its faded edge lies over the board picture's margin)
   return true;
 }
