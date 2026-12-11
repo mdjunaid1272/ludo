@@ -72,7 +72,9 @@ export const BUTTON_PICTURES = { back: 'btn-back', cancel: 'btn-cancel', 'reset 
 // The board, the four pieces and the wooden background (img/elements, made by tools/buildElements.mjs). If one is missing the
 // game falls back to drawing it with shapes.
 // One board for each colour, with that colour's yard bottom left (see BOARD_YARDS in boardPicture.js).
+// They are big, so they are not loaded with the rest: the game screen loads the one it needs (GameScene.preload).
 export const BOARD_IMAGES = { red: 'board-red', green: 'board-green', yellow: 'board-yellow', blue: 'board-blue' };
+export const BOARD_URLS = { red: boardRedUrl, green: boardGreenUrl, yellow: boardYellowUrl, blue: boardBlueUrl };
 export const BACKGROUND_IMAGE = 'bg-img';
 export const BOARD_TOP_IMAGE = 'board-top'; // the water of the board artwork above and below the board
 export const BOARD_BOTTOM_IMAGE = 'board-bottom';
@@ -82,10 +84,6 @@ export const DICE_SHEET = { key: 'dice-faces', url: diceUrl, frameWidth: 128, fr
 export const SETUP_POPUP_IMAGES = { computer: 'setup-popup', local: 'setup-popup-local' };
 export const tokenImageKey = (colorId) => `token-${colorId}`;
 export const ELEMENT_IMAGES = [
-  { key: BOARD_IMAGES.red, url: boardRedUrl },
-  { key: BOARD_IMAGES.green, url: boardGreenUrl },
-  { key: BOARD_IMAGES.yellow, url: boardYellowUrl },
-  { key: BOARD_IMAGES.blue, url: boardBlueUrl },
   { key: BACKGROUND_IMAGE, url: backgroundUrl },
   { key: SETUP_POPUP_IMAGES.computer, url: setupPopupUrl },
   { key: SETUP_POPUP_IMAGES.local, url: setupPopupLocalUrl },

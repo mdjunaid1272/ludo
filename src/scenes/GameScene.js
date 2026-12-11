@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { drawBoard } from '../board/drawBoard.js';
 import { drawSafeCells } from '../board/drawSafeCells.js';
 import { setBoardRotation, turnsToBottomLeft } from '../board/geometry.js';
-import { AVATAR_KEYS } from '../config/assets.js';
+import { AVATAR_KEYS, BOARD_IMAGES, BOARD_URLS } from '../config/assets.js';
 import { makePalette } from '../config/palette.js';
 import { profileStore } from '../config/profileStore.js';
 import { settingsStore } from '../config/settingsStore.js';
@@ -47,6 +47,24 @@ export class GameScene extends Phaser.Scene {
   // An online game lives in the online session, so it needs no state passed along.
   getRestartData() {
     return this.sceneData.mode === 'online' ? { mode: 'online' } : { ...this.sceneData, resume: this.state };
+  }
+
+  // Loads the one board picture this game shows (the first game in a colour downloads it; after that it is kept).
+  preload() {
+    const colour = this.bottomLeftColor();
+    if (colour && !this.textures.exists(BOARD_IMAGES[colour])) this.load.image(BOARD_IMAGES[colour], BOARD_URLS[colour]);
+  }
+
+  // The colour this game shows bottom left: the main player's (online: the colour you asked for).
+  bottomLeftColor() {
+    if (this.sceneData.mode === 'online') {
+      const { preferred, color } = onlineSession;
+      return PLAYER_IDS.includes(preferred) ? preferred : color;
+    }
+    if (this.resumeState) return this.resumeState.players[0];
+    if (this.sceneData.players) return this.sceneData.players[0];
+    const settings = this.sceneData.settings ?? settingsStore.load();
+    return this.sceneData.mode === 'computer' ? settings.humanColor : settings.localColors[0];
   }
 
   create() {
