@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../systems/audio.js';
 import { addText } from '../ui/SpriteText.js';
 
 // A picture button with its name underneath (or no name: leave `label` out and make cellH equal to tileH), for the
@@ -20,6 +21,7 @@ export class ImageButton extends Phaser.GameObjects.Container {
     this.on('pointerout', () => scene.tweens.add({ targets: this, scale: 1, duration: 100 }));
     this.on('pointerdown', () => {
       if (!this.enabled) return;
+      audio.play('click');
       scene.tweens.add({ targets: this, scale: 0.95, duration: 60, yoyo: true });
       onClick?.();
     });

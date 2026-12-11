@@ -20,6 +20,8 @@ export const DEFAULT_SETTINGS = Object.freeze({
   difficulty: DEFAULT_DIFFICULTY,
   vsPlayers: 2,
   humanColor: 'red',
+  sound: true,
+  music: true,
   rules: DEFAULT_RULES,
 });
 
@@ -75,7 +77,9 @@ export function normalizeSettings(raw) {
       }
     }
   }
-  return { players: localColors.length, localColors, difficulty, vsPlayers, humanColor, rules };
+  const sound = typeof raw?.sound === 'boolean' ? raw.sound : DEFAULT_SETTINGS.sound;
+  const music = typeof raw?.music === 'boolean' ? raw.music : DEFAULT_SETTINGS.music;
+  return { players: localColors.length, localColors, difficulty, vsPlayers, humanColor, sound, music, rules };
 }
 
 export const isDefaultRules = (rules) => Object.keys(DEFAULT_RULES).every((k) => rules[k] === DEFAULT_RULES[k]);

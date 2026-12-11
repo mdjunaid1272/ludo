@@ -1,0 +1,101 @@
+// Sound effects and background music, made in the browser with Web Audio (there are no audio files). Browsers only let a page
+// make noise after the person has touched it, so nothing is created until unlock() is called from a tap or key press.
+// Where Web Audio is missing (tests, very old browsers) every call does nothing.
+
+// Each effect is a list of notes: [frequency in Hz, start in seconds, length in seconds, loudness, wave shape].
+const rattle = Array.from({ length: 6 }, (_, i) => [180 + ((i * 137) % 260), i * 0.055, 0.04, 0.16, 'square']);
+export const EFFECTS = Object.freeze({
+  click: [[660, 0, 0.06, 0.18, 'triangle']],
+  roll: rattle,
+  move: [[520, 0, 0.07, 0.2, 'triangle']],
+  capture: [[440, 0, 0.12, 0.22, 'sawtooth'], [220, 0.1, 0.22, 0.22, 'sawtooth']],
+  win: [[523, 0, 0.14, 0.22, 'triangle'], [659, 0.13, 0.14, 0.22, 'triangle'], [784, 0.26, 0.14, 0.22, 'triangle'], [1047, 0.39, 0.4, 0.22, 'triangle']],
+});
+
+// The background tune: a gentle loop, one note per beat (0 is a rest), with a low note under every fourth.
+const MELODY = [523, 0, 659, 784, 880, 0, 784, 659, 587, 0, 659, 784, 659, 0, 523, 0];
+const BASS = [131, 175, 147, 131];
+const BEAT = 0.32; // seconds
+const MUSIC_VOLUME = 0.06;
+
+export function createAudio(getContextClass = () => globalThis.AudioContext ?? globalThis.webkitAudioContext) {
+  let context = null;
+  let sound = true;
+  let music = true;
+  let timer = null;
+  let beat = 0;
+  let nextAt = 0;
+
+  function note(frequency, at, length, volume, wave) {
+    const oscillator = context.createOscillator();
+    const gain = context.createGain();
+    oscillator.type = wave;
+    oscillator.frequency.value = frequency;
+    gain.gain.setValueAtTime(volume, at);
+    gain.gain.exponentialRampToValueAtTime(0.001, at + length);
+    oscillator.connect(gain);
+    gain.connect(context.destination);
+    oscillator.start(at);
+    oscillator.stop(at + length);
+  }
+
+  // Queues the beats of the next half second; called often, so the tune has no gaps.
+  function schedule() {
+    if (context.state !== 'running') return;
+    nextAt = Math.max(nextAt, context.currentTime + 0.05);
+    while (nextAt < context.currentTime + 0.5) {
+      const i = beat % MELODY.length;
+      if (MELODY[i]) note(MELODY[i], nextAt, BEAT * 0.9, MUSIC_VOLUME, 'sine');
+      if (i % 4 === 0) note(BASS[i / 4], nextAt, BEAT * 3, MUSIC_VOLUME, 'triangle');
+      nextAt += BEAT;
+      beat += 1;
+    }
+  }
+
+  function updateMusic() {
+    if (music && context && !timer) {
+      timer = setInterval(schedule, 200);
+      schedule();
+    } else if (!music && timer) {
+      clearInterval(timer);
+      timer = null;
+      beat = 0;
+    }
+  }
+
+  return {
+    // Call from a tap or key press: creates the audio output the first time, and wakes it if the browser paused it.
+    unlock() {
+      try {
+        if (!context) {
+          const ContextClass = getContextClass();
+          if (!ContextClass) return;
+          context = new ContextClass();
+        }
+        if (context.state === 'suspended') context.resume()?.catch(() => {});
+        updateMusic();
+      } catch {
+        context = null; // no audio on this device: the game carries on silently
+      }
+    },
+    // Silences everything while the page is in the background.
+    suspend() {
+      context?.suspend()?.catch(() => {});
+    },
+    configure(settings) {
+      sound = settings.sound;
+      music = settings.music;
+      updateMusic();
+    },
+    // `times` repeats the effect, `gap` seconds apart (a token hopping several cells).
+    play(name, { times = 1, gap = 0.14 } = {}) {
+      if (!sound || !context || context.state !== 'running') return;
+      const start = context.currentTime;
+      for (let i = 0; i < times; i++) {
+        for (const [frequency, at, length, volume, wave] of EFFECTS[name]) note(frequency, start + i * gap + at, length, volume, wave);
+      }
+    },
+  };
+}
+
+export const audio = createAudio();

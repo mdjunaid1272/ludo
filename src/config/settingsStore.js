@@ -1,7 +1,8 @@
 import { normalizeSettings } from '../game/settings.js';
 
 // Bump the version when a default changes, so saved settings (which contain every rule) do not keep the old default.
-const KEY = 'ludo.settings.v2';
+// v3: the rules can no longer be changed on the Settings screen, so rules someone changed earlier must not stick.
+const KEY = 'ludo.settings.v3';
 
 // Saves settings in localStorage. Storage can be missing, blocked or full (private windows,
 // sandboxed frames), so every access is guarded and the game always works without it.

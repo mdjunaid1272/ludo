@@ -9,6 +9,7 @@ import { Dice } from '../objects/Dice.js';
 import { Effects } from '../objects/Effects.js';
 import { ReactionBubbles } from '../objects/ReactionBubbles.js';
 import { MoveHints } from '../objects/MoveHints.js';
+import { audio } from '../systems/audio.js';
 import { TokenSet } from '../objects/TokenSet.js';
 import { FinishPopup } from '../ui/FinishPopup.js';
 import { Hud } from '../ui/Hud.js';
@@ -134,6 +135,7 @@ export class PhaserGameView {
   // Somebody got their last token home and the game goes on. A message in the status line, then the popup with their
   // position; the game waits for Continue (on one device) or carries on at once (online, where the popup closes by itself).
   showFinished(player, position) {
+    audio.play('win');
     this.showRanks(this.state.rankings);
     this.say(player, ` finished ${ordinal(position)}!`);
     this.finish?.close();
@@ -250,6 +252,7 @@ export class PhaserGameView {
   }
 
   async animateRoll(value) {
+    audio.play('roll');
     await this.dice.showRoll(value);
   }
 
@@ -277,6 +280,7 @@ export class PhaserGameView {
 
   animateMove(player, index, from, to) {
     const steps = from === -1 ? [0] : Array.from({ length: to - from }, (_, k) => from + 1 + k);
+    audio.play('move', { times: steps.length });
     return this.tokens.moveAlong(player, index, steps);
   }
 
@@ -287,6 +291,7 @@ export class PhaserGameView {
 
   // Each captured token flashes where it stood, a ring bursts out, then it hops back to its yard.
   async animateCaptures(captured) {
+    audio.play('capture');
     this.effects.shake();
     await Promise.all(
       captured.map(async (c) => {
@@ -306,6 +311,7 @@ export class PhaserGameView {
   async showWinner(player) {
     this.finish?.close(); // a "finished" popup that is still up
     this.showRanks(this.state.rankings);
+    audio.play('win');
     this.say(player, ` finished ${ordinal(1)}!`);
     this.effects.confetti();
     await this.animator.delay(1100);

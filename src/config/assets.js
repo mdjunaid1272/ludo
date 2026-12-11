@@ -1,4 +1,4 @@
-import computerUrl from '../../img/buttons/Player-Computer.png';
+import computerUrl from '../../img/buttons/player-Vs-computer.png';
 import friendsUrl from '../../img/buttons/with-friends.png';
 import localUrl from '../../img/buttons/Local-multiplayer.png';
 import onlineUrl from '../../img/buttons/play-online.png';

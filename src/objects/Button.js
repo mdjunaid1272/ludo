@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { audio } from '../systems/audio.js';
 import { BUTTON_PICTURES } from '../config/assets.js';
 import { addText } from '../ui/SpriteText.js';
 import { UI } from '../ui/theme.js';
@@ -40,6 +41,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.on('pointerout', () => scene.tweens.add({ targets: this, scale: 1, duration: 100 }));
     this.on('pointerdown', () => {
       if (!this.enabled) return;
+      audio.play('click');
       scene.tweens.add({ targets: this, scale: 0.97, duration: 60, yoyo: true });
       onClick?.();
     });

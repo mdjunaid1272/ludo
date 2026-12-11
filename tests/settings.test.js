@@ -10,7 +10,7 @@ import { GameState } from '../src/game/GameState.js';
 describe('normalizeSettings', () => {
   it('returns defaults for nothing or junk', () => {
     for (const raw of [null, undefined, 42, 'x', [], {}, { players: 9, rules: 'no' }]) {
-      expect(normalizeSettings(raw)).toEqual({ players: 4, localColors: ['red', 'green', 'yellow', 'blue'], difficulty: 'normal', vsPlayers: 2, humanColor: 'red', rules: { ...DEFAULT_RULES } });
+      expect(normalizeSettings(raw)).toEqual({ players: 4, localColors: ['red', 'green', 'yellow', 'blue'], difficulty: 'normal', vsPlayers: 2, humanColor: 'red', sound: true, music: true, rules: { ...DEFAULT_RULES } });
     }
   });
 
@@ -59,9 +59,8 @@ describe('playersFor and summaries', () => {
 describe('settings rows', () => {
   const base = () => normalizeSettings(null);
 
-  it('has a row for every rule and the player count', () => {
-    const ids = SETTING_ROWS.map((r) => r.id).sort();
-    expect(ids).toEqual([...Object.keys(DEFAULT_RULES), 'players', 'difficulty'].sort());
+  it('shows only sound, music and difficulty', () => {
+    expect(SETTING_ROWS.map((r) => r.id)).toEqual(['sound', 'music', 'difficulty']);
   });
 
   it('reads the current value and writes without mutating', () => {
@@ -98,7 +97,7 @@ describe('settings store', () => {
     const store = createSettingsStore(() => memoryStorage());
     const storage = memoryStorage();
     const s = createSettingsStore(() => storage);
-    const custom = { players: 3, localColors: ['green', 'yellow', 'blue'], difficulty: 'hard', vsPlayers: 4, humanColor: 'blue', rules: { ...DEFAULT_RULES, blockades: true, tripleSix: 'off' } };
+    const custom = { players: 3, localColors: ['green', 'yellow', 'blue'], difficulty: 'hard', vsPlayers: 4, humanColor: 'blue', sound: false, music: false, rules: { ...DEFAULT_RULES, blockades: true, tripleSix: 'off' } };
     expect(s.save(custom)).toBe(true);
     expect(s.load()).toEqual(custom);
     expect(store.load()).toEqual(normalizeSettings(null));
@@ -106,7 +105,7 @@ describe('settings store', () => {
 
   it('survives corrupt stored data', () => {
     const storage = memoryStorage();
-    storage.setItem('ludo.settings.v2', '{not json');
+    storage.setItem('ludo.settings.v3', '{not json');
     expect(createSettingsStore(() => storage).load()).toEqual(normalizeSettings(null));
   });
 

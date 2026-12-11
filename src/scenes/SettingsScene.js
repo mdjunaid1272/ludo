@@ -4,6 +4,7 @@ import { SETTING_ROWS } from '../config/settingsRows.js';
 import { settingsStore } from '../config/settingsStore.js';
 import { cycleOption } from '../game/settings.js';
 import { Button } from '../objects/Button.js';
+import { audio } from '../systems/audio.js';
 import { addBackground } from '../ui/background.js';
 import { addText } from '../ui/SpriteText.js';
 import { UI } from '../ui/theme.js';
@@ -26,9 +27,7 @@ export class SettingsScene extends Phaser.Scene {
     SETTING_ROWS.forEach((row, i) => this.addRow(row, s.rowRect(i)));
 
     this.note = addText(this, layout.width / 2, s.footerY - s.footerH / 2 - 14, '', { fontSize: `${s.descFont}px`, color: UI.muted, align: 'center', wordWrap: { width: layout.width - 60 } }).setOrigin(0.5);
-    const footer = { color: UI.neutral, height: s.footerH, fontSize: s.footerFont };
-    new Button(this, s.margin + s.resetW / 2, s.footerY, { ...footer, label: 'Reset defaults', width: s.resetW, onClick: () => this.resetDefaults() });
-    new Button(this, layout.width - s.margin - s.backW / 2, s.footerY, { ...footer, color: UI.info, label: 'Back', width: s.backW, onClick: () => this.scene.start('MenuScene') });
+    new Button(this, layout.width / 2, s.footerY, { color: UI.info, label: 'Back', width: s.backW, height: s.footerH, fontSize: s.footerFont, onClick: () => this.scene.start('MenuScene') });
     this.input.keyboard?.on('keydown-ESC', () => this.scene.start('MenuScene'));
   }
 
@@ -51,6 +50,7 @@ export class SettingsScene extends Phaser.Scene {
       fontSize: s.btnFont,
       onClick: () => {
         this.settings = row.write(this.settings, cycleOption(row.options, row.read(this.settings)));
+        audio.configure(this.settings);
         this.persist();
         this.refresh();
       },
@@ -70,10 +70,5 @@ export class SettingsScene extends Phaser.Scene {
       button.setLabel(row.format(value));
       button.setColor(typeof value === 'boolean' ? (value ? UI.ok : UI.neutral) : UI.info);
     }
-  }
-
-  resetDefaults() {
-    this.settings = settingsStore.reset();
-    this.refresh();
   }
 }

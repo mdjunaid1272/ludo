@@ -1,6 +1,5 @@
 ﻿import { describe, it, expect } from 'vitest';
 import { computersFor, playersFor, seatsFor, normalizeSettings, localSeatsFor, isValidColorSet, PLAYER_COUNTS } from '../src/game/settings.js';
-import { SETTING_ROWS } from '../src/config/settingsRows.js';
 import { PLAYER_IDS } from '../src/game/path.js';
 import { GameState } from '../src/game/GameState.js';
 
@@ -120,12 +119,5 @@ describe('local multiplayer colour selection', () => {
     expect(normalizeSettings({ players: 3 }).localColors).toEqual(['red', 'green', 'yellow']);
     expect(normalizeSettings({ players: 2, localColors: ['red'] }).localColors).toEqual(['red', 'yellow']);
     expect(normalizeSettings({ localColors: 'x' }).localColors).toEqual(['red', 'green', 'yellow', 'blue']);
-  });
-
-  it('the Settings "Players" row resets the colours to that count\'s default set', () => {
-    const row = SETTING_ROWS.find((r) => r.id === 'players');
-    const next = row.write(normalizeSettings({ localColors: ['green', 'blue'] }), 3);
-    expect(next.players).toBe(3);
-    expect(next.localColors).toEqual(['red', 'green', 'yellow']);
   });
 });
