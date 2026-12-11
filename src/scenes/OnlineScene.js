@@ -8,6 +8,7 @@ import { Button } from '../objects/Button.js';
 import { addBackground } from '../ui/background.js';
 import { PLAY_ONLINE_SIZE, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '../online/protocol.js';
 import { onlineSession } from '../online/session.js';
+import { fadeIn, goTo } from '../systems/transitions.js';
 import { Toast } from '../ui/Toast.js';
 import { addText } from '../ui/SpriteText.js';
 import { UI } from '../ui/theme.js';
@@ -35,6 +36,7 @@ export class OnlineScene extends Phaser.Scene {
   // `data.intent` says which splash button opened this scene: 'play' (search for a match at once) or 'friends'.
   create(data) {
     addBackground(this);
+    fadeIn(this);
     this.intent = data?.intent ?? null;
     this.wantedColor = data?.color ?? null; // the colour chosen in the Play Online popup
     this.session = onlineSession;
@@ -56,7 +58,7 @@ export class OnlineScene extends Phaser.Scene {
         if (this.screen === 'lobby') this.show('lobby');
       }),
       s.on('lobby', () => this.show('lobby')),
-      s.on('started', () => this.scene.start('GameScene', { mode: 'online' })),
+      s.on('started', () => goTo(this, 'GameScene', { mode: 'online' })),
       s.on('status', ({ status }) => this.onStatus(status)),
       s.on('error', (error) => this.onError(error)),
     ];
@@ -69,7 +71,7 @@ export class OnlineScene extends Phaser.Scene {
       this.removeKeys();
     });
 
-    if (s.game) this.scene.start('GameScene', { mode: 'online' });
+    if (s.game) goTo(this, 'GameScene', { mode: 'online' });
     else if (s.client?.connected) this.landing();
     else this.startConnecting();
   }
@@ -105,7 +107,7 @@ export class OnlineScene extends Phaser.Scene {
 
   goMenu() {
     this.session.disconnect();
-    this.scene.start('MenuScene');
+    goTo(this, 'MenuScene');
   }
 
   back() {

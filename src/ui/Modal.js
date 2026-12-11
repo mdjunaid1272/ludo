@@ -1,6 +1,7 @@
 ﻿import { layout } from '../config/layout.js';
 import { Button } from '../objects/Button.js';
 import { addText } from './SpriteText.js';
+import { popupIn } from '../systems/transitions.js';
 import { UI } from './theme.js';
 
 const DEPTH = 1000;
@@ -53,9 +54,7 @@ export class Modal {
       scene.input.keyboard?.on('keydown-ESC', this.escape);
     }
 
-    // Entrance animation.
-    for (const item of this.items.slice(1)) item.setAlpha(0);
-    scene.tweens.add({ targets: this.items.slice(1), alpha: 1, duration: 140 });
+    popupIn(scene, this.items);
   }
 
   close() {

@@ -10,6 +10,7 @@ import { addBackground } from '../ui/background.js';
 import { ProfileDialog } from '../ui/ProfileDialog.js';
 import { avatarForName } from '../ui/profileAvatar.js';
 import { SetupDialog } from '../ui/SetupDialog.js';
+import { fadeIn, float, goTo, growIn, slideIn } from '../systems/transitions.js';
 import { addText } from '../ui/SpriteText.js';
 import { UI } from '../ui/theme.js';
 
@@ -25,18 +26,24 @@ export class MenuScene extends Phaser.Scene {
     const m = layout.menu;
     const cx = layout.width / 2;
     addBackground(this);
+    fadeIn(this);
     this.addBackdrop();
 
-    addText(this, cx, m.titleY, 'LUDO', { fontSize: `${m.titleFont}px`, color: '#ffffff' }).setOrigin(0.5);
-    addText(this, cx, m.subtitleY, 'The classic race home', { fontSize: `${m.subtitleFont}px`, color: UI.muted }).setOrigin(0.5);
+    const title = addText(this, cx, m.titleY, 'LUDO', { fontSize: `${m.titleFont}px`, color: '#ffffff' }).setOrigin(0.5);
+    const subtitle = addText(this, cx, m.subtitleY, 'The classic race home', { fontSize: `${m.subtitleFont}px`, color: UI.muted }).setOrigin(0.5);
+    // The title drops in and then floats gently; the subtitle follows.
+    slideIn(this, [title], { dy: -120, duration: 600 });
+    slideIn(this, [subtitle], { dy: 20, delay: 300 });
+    this.time?.delayedCall?.(700, () => float(this, title));
 
     const modes = [
       { textureKey: 'btn-computer', onClick: () => this.openSetup('computer') },
       { textureKey: 'btn-local', onClick: () => this.openSetup('local') },
       { textureKey: 'btn-online', onClick: () => this.openSetup('online') },
-      { textureKey: 'btn-friends', onClick: () => this.scene.start('OnlineScene', { intent: 'friends' }) },
+      { textureKey: 'btn-friends', onClick: () => goTo(this, 'OnlineScene', { intent: 'friends' }) },
     ];
-    modes.forEach((mode, i) => new ImageButton(this, m.buttonXs[i], m.buttonYs[i], { ...mode, tileW: m.buttonW, tileH: m.tileH, cellH: m.buttonH }));
+    const tiles = modes.map((mode, i) => new ImageButton(this, m.buttonXs[i], m.buttonYs[i], { ...mode, tileW: m.buttonW, tileH: m.tileH, cellH: m.buttonH }));
+    growIn(this, tiles, { delay: 150 });
 
     // Settings: just the picture, in the top right corner.
     new ImageButton(this, m.settingsX, m.settingsY, {
@@ -44,7 +51,7 @@ export class MenuScene extends Phaser.Scene {
       tileW: m.settingsW,
       tileH: m.settingsH,
       cellH: m.settingsH,
-      onClick: () => this.scene.start('SettingsScene'),
+      onClick: () => goTo(this, 'SettingsScene'),
     });
     this.buildProfileChip();
   }
@@ -126,7 +133,7 @@ export class MenuScene extends Phaser.Scene {
         this.setup = null;
         if (mode === 'online') {
           settingsStore.save({ ...settings, humanColor: colors[0] }); // remembered as your colour, like against the computer
-          this.scene.start('OnlineScene', { intent: 'play', color: colors[0] });
+          goTo(this, 'OnlineScene', { intent: 'play', color: colors[0] });
           return;
         }
         let chosen;
@@ -139,7 +146,7 @@ export class MenuScene extends Phaser.Scene {
           chosen = { ...settings, vsPlayers: count, humanColor: colors[0] };
         }
         settingsStore.save(chosen);
-        this.scene.start('GameScene', { mode, settings: chosen, players });
+        goTo(this, 'GameScene', { mode, settings: chosen, players });
       },
     });
   }

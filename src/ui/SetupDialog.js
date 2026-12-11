@@ -6,6 +6,7 @@ import { PLAYER_COUNTS, isValidColorSet, playersFor } from '../game/settings.js'
 import { PLAY_ONLINE_SIZE } from '../online/protocol.js';
 import { Button } from '../objects/Button.js';
 import { addText } from './SpriteText.js';
+import { popupIn } from '../systems/transitions.js';
 import { UI } from './theme.js';
 
 const DEPTH = 1000;
@@ -54,6 +55,7 @@ export class SetupDialog {
     scene.input.keyboard?.on('keydown-ESC', this.escape);
     if (mode === 'online') this.count = PLAY_ONLINE_SIZE; // no question about the number of players
     this.showStep(mode === 'online' ? 2 : 1);
+    popupIn(scene, [...this.frame, ...this.content]);
   }
 
   add(list, object) {

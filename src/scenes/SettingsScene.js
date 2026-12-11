@@ -5,6 +5,7 @@ import { settingsStore } from '../config/settingsStore.js';
 import { cycleOption } from '../game/settings.js';
 import { Button } from '../objects/Button.js';
 import { audio } from '../systems/audio.js';
+import { fadeIn, goTo, slideIn } from '../systems/transitions.js';
 import { addBackground } from '../ui/background.js';
 import { addText } from '../ui/SpriteText.js';
 import { UI } from '../ui/theme.js';
@@ -21,14 +22,19 @@ export class SettingsScene extends Phaser.Scene {
     this.settings = settingsStore.load();
     this.controls = new Map();
     addBackground(this);
+    fadeIn(this);
 
     addText(this, layout.width / 2, s.titleY, 'Settings', { fontSize: `${s.titleFont}px`, color: '#ffffff' }).setOrigin(0.5);
 
-    SETTING_ROWS.forEach((row, i) => this.addRow(row, s.rowRect(i)));
+    SETTING_ROWS.forEach((row, i) => {
+      const from = this.children?.list.length;
+      this.addRow(row, s.rowRect(i));
+      slideIn(this, this.children?.list.slice(from) ?? [], { dx: layout.width * 0.5, dy: 0, delay: 80 + i * 90, duration: 340 });
+    });
 
     this.note = addText(this, layout.width / 2, s.footerY - s.footerH / 2 - 14, '', { fontSize: `${s.descFont}px`, color: UI.muted, align: 'center', wordWrap: { width: layout.width - 60 } }).setOrigin(0.5);
-    new Button(this, layout.width / 2, s.footerY, { color: UI.info, label: 'Back', width: s.backW, height: s.footerH, fontSize: s.footerFont, onClick: () => this.scene.start('MenuScene') });
-    this.input.keyboard?.on('keydown-ESC', () => this.scene.start('MenuScene'));
+    new Button(this, layout.width / 2, s.footerY, { color: UI.info, label: 'Back', width: s.backW, height: s.footerH, fontSize: s.footerFont, onClick: () => goTo(this, 'MenuScene') });
+    this.input.keyboard?.on('keydown-ESC', () => goTo(this, 'MenuScene'));
   }
 
   addRow(row, rect) {

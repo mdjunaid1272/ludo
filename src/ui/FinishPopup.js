@@ -3,6 +3,7 @@ import { Avatar } from '../objects/Avatar.js';
 import { Button } from '../objects/Button.js';
 import { medalColor, ordinal } from './ranking.js';
 import { addText } from './SpriteText.js';
+import { popupIn } from '../systems/transitions.js';
 import { UI } from './theme.js';
 
 const DEPTH = 1000;
@@ -29,6 +30,8 @@ export class FinishPopup {
     this.add(addText(scene, f.cx, f.nameY, name, { fontSize: `${f.nameFont}px`, color: '#ffffff' }).setOrigin(0.5));
     this.add(addText(scene, f.cx, f.noteY, `finished ${ordinal(position)}!`, { fontSize: `${f.noteFont}px`, color: UI.muted }).setOrigin(0.5));
     this.add(new Button(scene, f.cx, f.btnY, { label: 'Continue Match', color: UI.ok, width: f.btnW, height: f.btnH, fontSize: f.btnFont, onClick: () => this.close() }));
+
+    popupIn(scene, this.items, { cover: modal });
 
     this.escape = () => this.close();
     scene.input.keyboard?.on('keydown-ESC', this.escape);

@@ -3,13 +3,14 @@ import { IDENTITY_PALETTE } from '../config/palette.js';
 import { BOARD, layout } from '../config/layout.js';
 import { gridRect, gridToPixel } from '../board/geometry.js';
 import { computeTokenSlots } from '../game/tokenLayout.js';
-import { YARD_CORNER, positionFor } from '../game/path.js';
+import { FINISHED, YARD_CORNER, positionFor } from '../game/path.js';
 import { Avatar } from '../objects/Avatar.js';
 import { Dice } from '../objects/Dice.js';
 import { Effects } from '../objects/Effects.js';
 import { ReactionBubbles } from '../objects/ReactionBubbles.js';
 import { MoveHints } from '../objects/MoveHints.js';
 import { audio } from '../systems/audio.js';
+import { slideIn } from '../systems/transitions.js';
 import { TokenSet } from '../objects/TokenSet.js';
 import { FinishPopup } from '../ui/FinishPopup.js';
 import { Hud } from '../ui/Hud.js';
@@ -281,7 +282,22 @@ export class PhaserGameView {
   animateMove(player, index, from, to) {
     const steps = from === -1 ? [0] : Array.from({ length: to - from }, (_, k) => from + 1 + k);
     audio.play('move', { times: steps.length });
-    return this.tokens.moveAlong(player, index, steps);
+    return this.tokens.moveAlong(player, index, steps).then(() => this.showArrival(player, index, to));
+  }
+
+  // Where a move ends: a ring under the piece, or a shower of stars when it has reached home.
+  showArrival(player, index, to) {
+    const view = this.tokens.get?.(player, index)?.view;
+    if (!view || !this.effects) return;
+    const color = this.palette.color(player);
+    if (to === FINISHED) this.effects.sparkle(view.x, view.y, color);
+    else this.effects.land(view.x, view.y, color);
+  }
+
+  // At the start of a game the pieces drop into their yards one after the other.
+  dropInTokens() {
+    const views = Object.values(this.tokens.tokens).flatMap((list) => list.map((token) => token.view));
+    slideIn(this.scene, views, { dy: -70, delay: 150, stagger: 45, duration: 320 });
   }
 
   announceCapture(player, captured) {

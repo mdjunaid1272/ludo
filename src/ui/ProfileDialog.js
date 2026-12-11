@@ -4,6 +4,7 @@ import { Avatar } from '../objects/Avatar.js';
 import { Button } from '../objects/Button.js';
 import { avatarForName } from './profileAvatar.js';
 import { addText } from './SpriteText.js';
+import { popupIn } from '../systems/transitions.js';
 import { UI } from './theme.js';
 
 const DEPTH = 1000;
@@ -54,6 +55,7 @@ export class ProfileDialog {
     scene.events.once('shutdown', () => this.close());
     this.buildInput();
     this.refresh();
+    popupIn(scene, this.items);
   }
 
   add(object) {

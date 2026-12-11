@@ -17,6 +17,7 @@ import { TurnController } from '../game/TurnController.js';
 import { COOLDOWN_MS, cooldownGroup, reactionById } from '../online/reactions.js';
 import { onlineSession } from '../online/session.js';
 import { Animator } from '../systems/Animator.js';
+import { fadeIn, goTo } from '../systems/transitions.js';
 import { addBackground } from '../ui/background.js';
 import { Modal } from '../ui/Modal.js';
 import { ReactionPanel } from '../ui/ReactionPanel.js';
@@ -69,6 +70,7 @@ export class GameScene extends Phaser.Scene {
 
   create() {
     addBackground(this);
+    fadeIn(this);
     if (this.sceneData.mode === 'online') this.createOnline();
     else this.createLocal();
   }
@@ -121,6 +123,7 @@ export class GameScene extends Phaser.Scene {
     });
     this.events.once('shutdown', () => this.controller.dispose());
     this.input.keyboard?.on('keydown-SPACE', () => this.controller.requestRoll());
+    if (!this.resumeState) view.dropInTokens(); // a new game: the pieces fall into their yards
     this.controller.start();
 
     // Development only: lets browser tests inspect and set up the game. Removed from production builds.
@@ -290,7 +293,7 @@ export class GameScene extends Phaser.Scene {
   leaveOnline() {
     onlineSession.leave();
     onlineSession.disconnect();
-    this.scene.start('MenuScene');
+    goTo(this, 'MenuScene');
   }
 
   // --- leaving ------------------------------------------------------------------------------------
@@ -301,7 +304,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   toMenu() {
-    this.scene.start('MenuScene');
+    goTo(this, 'MenuScene');
   }
 
   // Asks before throwing away a game in progress; acts immediately if nothing would be lost.

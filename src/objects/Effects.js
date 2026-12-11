@@ -25,6 +25,31 @@ export class Effects {
     }
   }
 
+  // A soft ring where a piece comes to rest.
+  land(x, y, color) {
+    const ring = this.scene.add.circle(x, y, 12).setStrokeStyle(4, color).setDepth(UI_DEPTH.effect).setAlpha(0.8);
+    this.scene.tweens.add({ targets: ring, scale: 2.2, alpha: 0, duration: 340, ease: 'Sine.easeOut', onComplete: () => ring.destroy() });
+  }
+
+  // Stars flying out, when a piece reaches home.
+  sparkle(x, y, color, count = 10) {
+    for (let i = 0; i < count; i++) {
+      const angle = (i / count) * Math.PI * 2;
+      const star = this.scene.add.star(x, y, 5, 4, 10, i % 2 ? color : 0xffffff).setDepth(UI_DEPTH.effect);
+      this.scene.tweens.add({
+        targets: star,
+        x: x + Math.cos(angle) * 70,
+        y: y + Math.sin(angle) * 70,
+        angle: 220,
+        alpha: 0,
+        scale: 0.4,
+        duration: 650,
+        ease: 'Cubic.easeOut',
+        onComplete: () => star.destroy(),
+      });
+    }
+  }
+
   shake() {
     this.scene.cameras.main.shake(140, 0.004);
   }
