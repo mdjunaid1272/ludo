@@ -3,6 +3,7 @@
 
 const FADE_OUT_MS = 160;
 const FADE_IN_MS = 260;
+const POPUP_OUT_MS = 220;
 const FADE = [18, 14, 70]; // the deep blue of the backgrounds
 
 // Fades the screen in. Call from a scene's create().
@@ -46,6 +47,29 @@ export function slideIn(scene, objects, { dx = 0, dy = 36, duration = 260, delay
 export function popupIn(scene, objects, { cover = true } = {}) {
   if (cover) slideIn(scene, objects.slice(0, 1), { dy: 0, duration: 180, ease: 'Linear' });
   slideIn(scene, cover ? objects.slice(1) : objects);
+}
+
+// A popup leaving: the board dips and drops away while it fades, and the dark cover (the first object, when `cover` is true) fades
+// out. The objects stop taking taps at once and are destroyed when the animation ends. `instant` skips the animation (the scene
+// is shutting down).
+export function popupOut(scene, objects, { cover = true, instant = false } = {}) {
+  objects.forEach((object, i) => {
+    if (instant || !scene.tweens?.add || typeof object?.setAlpha !== 'function') {
+      object?.destroy();
+      return;
+    }
+    object.disableInteractive?.();
+    scene.tweens.killTweensOf?.(object); // it may still be arriving
+    const isCover = cover && i === 0;
+    scene.tweens.add({
+      targets: object,
+      alpha: 0,
+      ...(isCover ? {} : { y: (object.y ?? 0) + 60 }),
+      duration: POPUP_OUT_MS,
+      ease: isCover ? 'Linear' : 'Back.easeIn',
+      onComplete: () => object.destroy(),
+    });
+  });
 }
 
 // Objects grow from nothing with a little bounce, one after the other.

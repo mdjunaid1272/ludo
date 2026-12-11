@@ -6,7 +6,7 @@ import { PLAYER_COUNTS, isValidColorSet, playersFor } from '../game/settings.js'
 import { PLAY_ONLINE_SIZE } from '../online/protocol.js';
 import { Button } from '../objects/Button.js';
 import { addText } from './SpriteText.js';
-import { popupIn } from '../systems/transitions.js';
+import { popupIn, popupOut } from '../systems/transitions.js';
 import { UI } from './theme.js';
 
 const DEPTH = 1000;
@@ -241,7 +241,7 @@ export class SetupDialog {
     if (this.closed) return;
     this.closed = true;
     this.scene.input.keyboard?.off('keydown-ESC', this.escape);
-    for (const item of [...this.frame, ...this.content]) item.destroy();
+    popupOut(this.scene, [...this.frame, ...this.content]);
     this.frame = [];
     this.content = [];
   }

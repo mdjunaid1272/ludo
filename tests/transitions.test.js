@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { goTo, growIn, popupIn, slideIn } from '../src/systems/transitions.js';
+import { goTo, growIn, popupIn, popupOut, slideIn } from '../src/systems/transitions.js';
 
 const thing = (over = {}) => ({
   x: 10, y: 20, alpha: 1, scale: 1, ...over,
@@ -58,6 +58,28 @@ describe('entrance animations', () => {
     popupIn(s, [thing(), thing()]);
     expect(s.log.tweens[0].y).toBeUndefined();
     expect(s.log.tweens[1].y).toBeDefined();
+  });
+
+  it('close a popup: taps stop at once, and each object is destroyed when its animation ends', () => {
+    const s = fakeScene();
+    const log = [];
+    const item = (name) => thing({ disableInteractive: () => log.push(`off ${name}`), destroy: () => log.push(`gone ${name}`) });
+    popupOut(s, [item('cover'), item('board')]);
+    expect(log).toEqual(['off cover', 'off board']);
+    expect(s.log.tweens[0].y).toBeUndefined();
+    expect(s.log.tweens[1].y).toBe(80);
+    s.log.tweens.forEach((t) => t.onComplete());
+    expect(log.slice(2)).toEqual(['gone cover', 'gone board']);
+  });
+
+  it('remove a popup at once when asked to, or where nothing can animate', () => {
+    let gone = 0;
+    const item = () => thing({ destroy: () => gone++ });
+    const s = fakeScene();
+    popupOut(s, [item()], { instant: true });
+    popupOut({}, [item()]);
+    expect(gone).toBe(2);
+    expect(s.log.tweens).toEqual([]);
   });
 
   it('grow objects to their own size', () => {

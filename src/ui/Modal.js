@@ -1,7 +1,7 @@
 ﻿import { layout } from '../config/layout.js';
 import { Button } from '../objects/Button.js';
 import { addText } from './SpriteText.js';
-import { popupIn } from '../systems/transitions.js';
+import { popupIn, popupOut } from '../systems/transitions.js';
 import { UI } from './theme.js';
 
 const DEPTH = 1000;
@@ -61,7 +61,7 @@ export class Modal {
     if (this.closed) return;
     this.closed = true;
     if (this.escape) this.scene.input.keyboard?.off('keydown-ESC', this.escape);
-    for (const item of this.items) item.destroy();
+    popupOut(this.scene, this.items);
     this.items = [];
   }
 }

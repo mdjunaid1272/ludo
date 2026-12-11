@@ -3,7 +3,7 @@ import { Avatar } from '../objects/Avatar.js';
 import { Button } from '../objects/Button.js';
 import { medalColor, ordinal } from './ranking.js';
 import { addText } from './SpriteText.js';
-import { popupIn } from '../systems/transitions.js';
+import { popupIn, popupOut } from '../systems/transitions.js';
 import { UI } from './theme.js';
 
 const DEPTH = 1000;
@@ -16,6 +16,7 @@ export class FinishPopup {
   constructor(scene, { name, avatarKey, position, color, modal = true, autoCloseMs = 0, onClose }) {
     this.scene = scene;
     this.closed = false;
+    this.modal = modal;
     this.onClose = onClose;
     this.items = [];
     const f = finishLayout();
@@ -35,7 +36,7 @@ export class FinishPopup {
 
     this.escape = () => this.close();
     scene.input.keyboard?.on('keydown-ESC', this.escape);
-    scene.events.once('shutdown', () => this.close());
+    scene.events.once('shutdown', () => this.close({ instant: true }));
     if (autoCloseMs > 0) this.timer = scene.time.delayedCall(autoCloseMs, () => this.close());
   }
 
@@ -45,12 +46,12 @@ export class FinishPopup {
     return object;
   }
 
-  close() {
+  close({ instant = false } = {}) {
     if (this.closed) return;
     this.closed = true;
     this.timer?.remove(false);
     this.scene.input.keyboard?.off('keydown-ESC', this.escape);
-    for (const item of this.items) item.destroy();
+    popupOut(this.scene, this.items, { cover: this.modal, instant });
     this.items = [];
     this.onClose?.();
   }

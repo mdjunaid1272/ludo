@@ -4,7 +4,7 @@ import { Avatar } from '../objects/Avatar.js';
 import { Button } from '../objects/Button.js';
 import { avatarForName } from './profileAvatar.js';
 import { addText } from './SpriteText.js';
-import { popupIn } from '../systems/transitions.js';
+import { popupIn, popupOut } from '../systems/transitions.js';
 import { UI } from './theme.js';
 
 const DEPTH = 1000;
@@ -52,7 +52,7 @@ export class ProfileDialog {
 
     this.escape = () => this.cancel();
     scene.input.keyboard?.on('keydown-ESC', this.escape);
-    scene.events.once('shutdown', () => this.close());
+    scene.events.once('shutdown', () => this.close({ instant: true }));
     this.buildInput();
     this.refresh();
     popupIn(scene, this.items);
@@ -148,14 +148,14 @@ export class ProfileDialog {
     this.onCancel?.();
   }
 
-  close() {
+  close({ instant = false } = {}) {
     if (this.closed) return;
     this.closed = true;
     this.scene.input.keyboard?.off('keydown-ESC', this.escape);
     globalThis.removeEventListener?.('resize', this.onResize);
     this.input?.remove();
     this.input = null;
-    for (const item of this.items) item.destroy();
+    popupOut(this.scene, this.items, { instant });
     this.items = [];
   }
 }

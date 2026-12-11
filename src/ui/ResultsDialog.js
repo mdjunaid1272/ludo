@@ -3,7 +3,7 @@ import { Avatar } from '../objects/Avatar.js';
 import { Button } from '../objects/Button.js';
 import { medalColor, ordinal } from './ranking.js';
 import { addText } from './SpriteText.js';
-import { popupIn } from '../systems/transitions.js';
+import { popupIn, popupOut } from '../systems/transitions.js';
 import { UI } from './theme.js';
 
 const DEPTH = 1000;
@@ -46,7 +46,7 @@ export class ResultsDialog {
       this.add(new Button(scene, x, r.footY, { label: b.label, color: b.color, width: r.footW, height: r.footH, fontSize: r.footFont, onClick: () => b.onClick?.() }).setEnabled(b.enabled !== false));
     });
     popupIn(scene, this.items);
-    scene.events.once('shutdown', () => this.close());
+    scene.events.once('shutdown', () => this.close({ instant: true }));
   }
 
   add(object) {
@@ -55,10 +55,10 @@ export class ResultsDialog {
     return object;
   }
 
-  close() {
+  close({ instant = false } = {}) {
     if (this.closed) return;
     this.closed = true;
-    for (const item of this.items) item.destroy();
+    popupOut(this.scene, this.items, { instant });
     this.items = [];
   }
 }

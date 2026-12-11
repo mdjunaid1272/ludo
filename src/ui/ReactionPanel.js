@@ -1,6 +1,7 @@
 import { layout, reactionPanelLayout } from '../config/layout.js';
 import { Button } from '../objects/Button.js';
 import { REACTIONS } from '../online/reactions.js';
+import { popupOut } from '../systems/transitions.js';
 import { EMOJI_FONT } from './emojiFont.js';
 import { addText } from './SpriteText.js';
 import { UI } from './theme.js';
@@ -53,7 +54,7 @@ export class ReactionPanel {
     }
     this.escape = () => this.close();
     scene.input.keyboard?.on('keydown-ESC', this.escape);
-    scene.events.once('shutdown', () => this.close());
+    scene.events.once('shutdown', () => this.close({ instant: true }));
   }
 
   add(object) {
@@ -68,11 +69,11 @@ export class ReactionPanel {
     this.onPick(reaction);
   }
 
-  close() {
+  close({ instant = false } = {}) {
     if (this.closed) return;
     this.closed = true;
     this.scene.input.keyboard?.off('keydown-ESC', this.escape);
-    for (const item of this.items) item.destroy();
+    popupOut(this.scene, this.items, { instant });
     this.items = [];
     this.onClose?.();
   }
