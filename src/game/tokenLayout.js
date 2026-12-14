@@ -1,4 +1,4 @@
-﻿import { FINISHED, positionFor } from './path.js';
+﻿import { FINISHED, positionFor, IN_YARD } from './path.js';
 
 export const tokenKey = (color, index) => `${color}-${index}`;
 
@@ -7,6 +7,9 @@ const STACK_RADIUS = 0.26; // grid units: how far stacked tokens fan out from th
 // Pure layout: where each token sits, in grid units, and at what scale.
 // Tokens sharing a track cell (any colour) are shrunk and fanned out so none is hidden.
 // `tokens` is { color: [progress x4] }. Returns Map<tokenKey, { gx, gy, scale }>.
+// A piece waiting in its yard is drawn this much bigger, to cover the piece-shaped shadow in the board picture.
+export const YARD_SCALE = 1.45;
+
 export function computeTokenSlots(tokens) {
   const groups = new Map();
   for (const [color, list] of Object.entries(tokens)) {
@@ -15,14 +18,14 @@ export function computeTokenSlots(tokens) {
       const shareable = progress >= 0 && progress < FINISHED;
       const groupKey = shareable ? `${gx},${gy}` : tokenKey(color, index);
       if (!groups.has(groupKey)) groups.set(groupKey, []);
-      groups.get(groupKey).push({ key: tokenKey(color, index), gx, gy });
+      groups.get(groupKey).push({ key: tokenKey(color, index), gx, gy, inYard: progress === IN_YARD });
     });
   }
 
   const slots = new Map();
   for (const group of groups.values()) {
     const n = group.length;
-    const scale = n === 1 ? 1 : n === 2 ? 0.7 : 0.55;
+    const scale = group[0].inYard ? YARD_SCALE : n === 1 ? 1 : n === 2 ? 0.7 : 0.55;
     group.forEach(({ key, gx, gy }, k) => {
       const angle = (2 * Math.PI * k) / n - Math.PI / 2;
       const r = n > 1 ? STACK_RADIUS : 0;

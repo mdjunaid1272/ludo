@@ -1,5 +1,5 @@
-﻿import { describe, it, expect } from 'vitest';
-import { computeTokenSlots, tokenKey } from '../src/game/tokenLayout.js';
+import { describe, it, expect } from 'vitest';
+import { computeTokenSlots, tokenKey, YARD_SCALE } from '../src/game/tokenLayout.js';
 import { positionFor, START_INDEX, FINISHED } from '../src/game/path.js';
 
 const yard = () => [-1, -1, -1, -1];
@@ -11,13 +11,13 @@ describe('computeTokenSlots', () => {
     expect(computeTokenSlots(all()).size).toBe(16);
   });
 
-  it('keeps yard tokens at their own yard spots at full size', () => {
+  it('keeps yard tokens at their own yard spots, bigger to cover the shadow there', () => {
     const slots = computeTokenSlots(all());
     for (const id of ['red', 'green', 'yellow', 'blue']) {
       for (let i = 0; i < 4; i++) {
         const { gx, gy, scale } = slots.get(tokenKey(id, i));
         expect({ gx, gy }).toEqual(positionFor(id, -1, i));
-        expect(scale).toBe(1);
+        expect(scale).toBe(YARD_SCALE);
       }
     }
   });

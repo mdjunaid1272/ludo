@@ -38,15 +38,15 @@ export const HOME_SPOT = {
   blue: [7.5, 8.2],
 };
 
-// Token spots inside each yard, as offsets from the yard corner: the four holes of that yard in the board pictures
-// (img/elements/board-*.png, measured from them). The yards in the artwork are not centred on their 6 x 6 corner squares.
+// Token spots inside each yard, as offsets from the yard corner: where a piece stands so that it covers one of the four
+// piece-shaped shadows of that yard in the board pictures (img/elements/board-*.png, measured from them). The yards in the artwork are not centred on their 6 x 6 corner squares.
 // The pictures are never turned, so each set belongs to a place on screen, named after the seat that is there on an unturned board
 // (red top left, green top right, yellow bottom right, blue bottom left).
 export const YARD_SLOTS = {
-  red: [[1.76, 1.92], [3.49, 1.92], [1.76, 3.53], [3.49, 3.53]],
-  green: [[2.63, 1.92], [4.3, 1.92], [2.63, 3.53], [4.3, 3.53]],
-  yellow: [[2.63, 2.67], [4.3, 2.67], [2.63, 4.28], [4.3, 4.28]],
-  blue: [[1.73, 2.67], [3.49, 2.67], [1.73, 4.28], [3.49, 4.28]],
+  red: [[1.74, 2.06], [3.46, 2.06], [1.74, 3.72], [3.46, 3.72]],
+  green: [[2.62, 2.06], [4.3, 2.06], [2.62, 3.72], [4.3, 3.72]],
+  yellow: [[2.62, 2.81], [4.3, 2.81], [2.62, 4.51], [4.3, 4.51]],
+  blue: [[1.74, 2.81], [3.46, 2.81], [1.74, 4.51], [3.46, 4.51]],
 };
 export const YARD_CORNER = { red: [0, 0], green: [9, 0], yellow: [9, 9], blue: [0, 9] };
 

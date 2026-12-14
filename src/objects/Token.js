@@ -2,7 +2,8 @@ import { tokenImageKey } from '../config/assets.js';
 import { CELL, UI_DEPTH } from '../config/constants.js';
 import { layout, MIN_TOUCH } from '../config/layout.js';
 import { gridToPixel } from '../board/geometry.js';
-import { positionFor } from '../game/path.js';
+import { IN_YARD, positionFor } from '../game/path.js';
+import { YARD_SCALE } from '../game/tokenLayout.js';
 import { UI } from '../ui/theme.js';
 
 const RADIUS = CELL * 0.34;
@@ -57,7 +58,8 @@ export class Token {
 
   placeAt(progress) {
     const { x, y } = this.pixelFor(progress);
-    this.view.setPosition(x, y);
+    this.baseScale = progress === IN_YARD ? YARD_SCALE : 1;
+    this.view.setPosition(x, y).setScale(this.baseScale);
     this.rest(y);
   }
 
@@ -73,6 +75,12 @@ export class Token {
     for (const progress of progressSteps) {
       const { x, y } = this.pixelFor(progress);
       end = y;
+      // Stepping out of the yard, the piece also shrinks to its size on the track.
+      if (this.baseScale === YARD_SCALE && progress !== IN_YARD) {
+        this.baseScale = 1;
+        await this.animator.tween(this.view, { x, y, scale: 1 }, 140);
+        continue;
+      }
       await Promise.all([
         this.animator.tween(this.view, { x, y }, 140),
         this.animator.tween(this.view, { scale: this.baseScale * 1.2, yoyo: true }, 70),
