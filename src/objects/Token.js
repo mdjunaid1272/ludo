@@ -1,4 +1,4 @@
-﻿import { tokenImageKey } from '../config/assets.js';
+import { tokenImageKey } from '../config/assets.js';
 import { CELL, UI_DEPTH } from '../config/constants.js';
 import { layout, MIN_TOUCH } from '../config/layout.js';
 import { gridToPixel } from '../board/geometry.js';
@@ -6,7 +6,7 @@ import { positionFor } from '../game/path.js';
 import { UI } from '../ui/theme.js';
 
 const RADIUS = CELL * 0.34;
-const TALL = CELL * 1.3; // how high the piece's picture is drawn (the characters in img/elements, about one cell wide); the head reaches into the cell above
+const TALL = CELL * 1.15; // how high the piece's picture is drawn (the characters in img/elements, about one cell wide); the head reaches into the cell above
 const FOOT = CELL * 0.38; // how far below the cell's centre the piece stands: its round base then sits in the cell
 const DEPTH_PER_PIXEL = 0.0001; // pieces lower on the screen are drawn in front of those behind them
 
