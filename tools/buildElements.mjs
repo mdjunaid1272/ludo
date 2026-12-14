@@ -17,7 +17,7 @@ import { decodePng, downscale, encodePng } from './png.mjs';
 //                    cut to a fixed rectangle and scaled (src/config/setupPopup.js)
 //   dice.png         the six faces of the die from dice-sheet.png, in a sheet of 3 x 2 cells of 128 px (faces 1 2 3 on the top row, 4 5 6 below),
 //                    each cropped to the die and made the same size, centred in its cell
-//   token-<colour>.png   the four pieces (from Red-1N, Yellow-2N, Blue-3N, Green-4N), cropped to the piece and made small, keeping their shape
+//   token-<colour>.png   the four pieces (from Red, Yellow, Blue, Green), cropped to the piece and made small, keeping their shape
 //   bg-small.png     the background (from bg2.png) at half size
 const DIR = new URL('../img/elements/', import.meta.url);
 const read = (name) => decodePng(fs.readFileSync(new URL(name, DIR)));
@@ -193,7 +193,7 @@ function buildDice() {
 }
 
 // --- the pieces ----------------------------------------------------------------------------------------------------------
-const TOKENS = { red: 'Red-1N.png', green: 'Green-4N.png', yellow: 'Yellow-2N.png', blue: 'Blue-3N.png' };
+const TOKENS = { red: 'Red.png', green: 'Green.png', yellow: 'Yellow.png', blue: 'Blue.png' };
 const TOKEN_PX = 192; // the piece's height in the made picture (the pieces are characters on round bases, drawn about 60 px high)
 
 function buildToken(colour, file) {
