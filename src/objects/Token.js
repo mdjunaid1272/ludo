@@ -6,8 +6,8 @@ import { positionFor } from '../game/path.js';
 import { UI } from '../ui/theme.js';
 
 const RADIUS = CELL * 0.34;
-const TALL = CELL * 1.55; // how high the piece's picture is drawn (the characters in img/elements); its head reaches into the cell above
-const FOOT = CELL * 0.32; // how far below the cell's centre the piece stands, so its foot does not reach into the cell below
+const TALL = CELL * 1.3; // how high the piece's picture is drawn (the characters in img/elements, about one cell wide); the head reaches into the cell above
+const FOOT = CELL * 0.38; // how far below the cell's centre the piece stands: its round base then sits in the cell
 const DEPTH_PER_PIXEL = 0.0001; // pieces lower on the screen are drawn in front of those behind them
 
 // A single game piece: shadow, the piece's picture (or, without it, a coloured body, ring and shine) and a "can move" halo, grouped in a
@@ -39,9 +39,8 @@ export class Token {
     }
     // The shadow lies on the board under the foot, a little wider than it. The "can move" halo is a ring round the foot (a picture
     // is too tall for a circle round it).
-    const base = picture ? FOOT - width * 0.12 : RADIUS * 0.8;
-    const shadow = scene.add.ellipse(CELL * 0.03, base, width * 1.15, width * 0.42, 0x000000, 0.4);
-    this.halo = picture ? scene.add.ellipse(0, base, width * 1.5, width * 0.75) : scene.add.circle(0, 0, RADIUS * 1.3);
+    const shadow = scene.add.ellipse(CELL * 0.03, picture ? FOOT - width * 0.16 : RADIUS * 0.8, width * 1.08, width * 0.45, 0x000000, 0.4);
+    this.halo = picture ? scene.add.ellipse(0, FOOT - width * 0.3, width * 1.22, width * 0.76) : scene.add.circle(0, 0, RADIUS * 1.3);
     this.halo.setStrokeStyle(4, UI.accent).setVisible(false);
 
     // The container is the touch target: at least a cell wide, and large enough to tap comfortably when
