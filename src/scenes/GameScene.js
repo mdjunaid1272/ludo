@@ -25,8 +25,12 @@ import { Toast } from '../ui/Toast.js';
 import { UI } from '../ui/theme.js';
 import { PhaserGameView } from '../views/PhaserGameView.js';
 
-const BOT_THINK_MIN_MS = 2000;
-const BOT_THINK_MAX_MS = 5000;
+// Against the computer it plays briskly: a short wait before it rolls, before it moves and when it cannot move. (The bots of an
+// online game keep their slower, person-like timing on the server.)
+const BOT_THINK_MIN_MS = 300;
+const BOT_THINK_MAX_MS = 600;
+const BOT_PICK_MS = 300;
+const BOT_NO_MOVE_MS = 500;
 
 // Thin wiring scene: builds the board, creates the game state and view, and connects player input to whatever
 // runs the game. Locally (and against the computer) that is a TurnController; online it is the OnlineGame
@@ -118,7 +122,9 @@ export class GameScene extends Phaser.Scene {
     this.controller = new TurnController(this.state, view, {
       computers,
       chooseMove: (state) => chooseMove(state, settings.difficulty),
-      thinkMs: () => BOT_THINK_MIN_MS + Math.random() * (BOT_THINK_MAX_MS - BOT_THINK_MIN_MS), // bots wait 2 to 5 seconds before rolling
+      thinkMs: () => BOT_THINK_MIN_MS + Math.random() * (BOT_THINK_MAX_MS - BOT_THINK_MIN_MS),
+      computerPickMs: BOT_PICK_MS,
+      computerNoMoveMs: BOT_NO_MOVE_MS,
       autoSingleMove: true, // only one legal move: play it for the person
     });
     this.events.once('shutdown', () => this.controller.dispose());

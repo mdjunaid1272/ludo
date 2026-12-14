@@ -34,7 +34,7 @@ export class TurnController {
   #aiFailures = 0;
   #computers;
 
-  constructor(state, view, { rng = Math.random, onError = (e) => console.error(e), computers = [], chooseMove, thinkMs = 700, pickMs = 650, autoSingleMove = false } = {}) {
+  constructor(state, view, { rng = Math.random, onError = (e) => console.error(e), computers = [], chooseMove, thinkMs = 700, pickMs = 650, computerPickMs = pickMs, computerNoMoveMs = NO_MOVE_PAUSE_MS, autoSingleMove = false } = {}) {
     if (computers.length > 0 && typeof chooseMove !== 'function') throw new Error('Computer players need a chooseMove function');
     this.state = state;
     this.view = view;
@@ -42,7 +42,9 @@ export class TurnController {
     this.onError = onError;
     this.chooseMove = chooseMove;
     this.thinkMs = thinkMs; // a number of milliseconds, or a function that gives one (a random wait for each bot turn)
-    this.pickMs = pickMs;
+    this.pickMs = pickMs; // how long a chosen token is shown before it moves
+    this.computerPickMs = computerPickMs; // the same, and the wait when there is no move, on a computer's turn
+    this.computerNoMoveMs = computerNoMoveMs;
     this.autoSingleMove = autoSingleMove; // when a person has only one legal move, play it for them
     this.#computers = new Set(computers);
   }
@@ -118,7 +120,7 @@ export class TurnController {
 
     if (state.phase === PHASE.END) {
       view.showNoMoves(state.currentPlayer, value, state.forfeited);
-      await view.pause(NO_MOVE_PAUSE_MS);
+      await view.pause(this.isComputer(state.currentPlayer) ? this.computerNoMoveMs : NO_MOVE_PAUSE_MS);
       this.#alive();
       await view.hideDice?.();
       this.#alive();
@@ -193,7 +195,7 @@ export class TurnController {
         }
         const index = this.chooseMove(state);
         view.showAiPick(index);
-        await view.pause(this.pickMs);
+        await view.pause(this.computerPickMs);
         this.#alive();
         await this.#moveStep(index);
         this.#aiFailures = 0;
