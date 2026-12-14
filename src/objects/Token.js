@@ -6,8 +6,9 @@ import { positionFor } from '../game/path.js';
 import { UI } from '../ui/theme.js';
 
 const RADIUS = CELL * 0.34;
-const LIFT = CELL * 0.16; // the pawn's picture stands this much above the cell's centre, so its foot does not reach into the cell below
-const PICTURE = CELL * 0.9; // the size of the square the piece's picture is drawn in (the gold-ringed pawns in img/elements; a pawn is taller than wide)
+const TALL = CELL * 1.35; // how high the piece's picture is drawn (the characters in img/elements); its head reaches into the cell above
+const FOOT = CELL * 0.32; // how far below the cell's centre the piece stands, so its foot does not reach into the cell below
+const DEPTH_PER_PIXEL = 0.0001; // pieces lower on the screen are drawn in front of those behind them
 
 // A single game piece: shadow, the piece's picture (or, without it, a coloured body, ring and shine) and a "can move" halo, grouped in a
 // container. All animation goes through the Animator so it is cancelled safely on shutdown.
@@ -21,26 +22,32 @@ export class Token {
     this.pulse = null;
     this.haloTween = null;
 
-    // The shadow lies on the board under the foot of the pawn (the picture is drawn centred, so its foot is half a picture below the
-    // middle), a little wider than the foot.
-    const shadow = scene.add.ellipse(CELL * 0.03, PICTURE * 0.44 - LIFT, PICTURE * 0.8, PICTURE * 0.26, 0x000000, 0.4);
-    this.halo = scene.add.circle(0, 0, RADIUS * 1.3).setStrokeStyle(4, UI.accent).setVisible(false);
     // The piece is drawn in the colour this screen paints the seat in (player.colorId; see config/palette.js).
     const key = tokenImageKey(player.colorId ?? player.id);
     let looks;
+    let width = RADIUS * 2;
+    let picture = null;
     if (scene.textures?.exists?.(key)) {
-      looks = [scene.add.image(0, -LIFT, key).setDisplaySize(PICTURE, PICTURE)];
+      picture = scene.add.image(0, FOOT, key).setOrigin(0.5, 1);
+      width = (TALL * picture.width) / picture.height;
+      looks = [picture.setDisplaySize(width, TALL)];
     } else {
       const body = scene.add.circle(0, 0, RADIUS, player.color).setStrokeStyle(4, 0x1b1f2a);
       const ring = scene.add.circle(0, 0, RADIUS * 0.62).setStrokeStyle(2, 0xffffff, 0.55);
       const shine = scene.add.circle(-RADIUS * 0.35, -RADIUS * 0.4, RADIUS * 0.22, 0xffffff, 0.45);
       looks = [body, ring, shine];
     }
+    // The shadow lies on the board under the foot, a little wider than it. The "can move" halo is a ring round the foot (a picture
+    // is too tall for a circle round it).
+    const base = picture ? FOOT - width * 0.12 : RADIUS * 0.8;
+    const shadow = scene.add.ellipse(CELL * 0.03, base, width * 1.15, width * 0.42, 0x000000, 0.4);
+    this.halo = picture ? scene.add.ellipse(0, base, width * 1.5, width * 0.75) : scene.add.circle(0, 0, RADIUS * 1.3);
+    this.halo.setStrokeStyle(4, UI.accent).setVisible(false);
 
     // The container is the touch target: at least a cell wide, and large enough to tap comfortably when
     // the screen scales the board down (capped so neighbouring cells do not overlap too much).
     const hit = Math.min(CELL * 1.7, Math.max(CELL, MIN_TOUCH / layout.scale));
-    this.view = scene.add.container(0, 0, [shadow, this.halo, ...looks]).setSize(hit, hit).setDepth(UI_DEPTH.token);
+    this.view = scene.add.container(0, 0, [shadow, this.halo, ...looks]).setSize(hit, hit);
     this.placeAt(-1);
   }
 
@@ -52,19 +59,27 @@ export class Token {
   placeAt(progress) {
     const { x, y } = this.pixelFor(progress);
     this.view.setPosition(x, y);
+    this.rest(y);
+  }
+
+  // Puts the piece in the drawing order of the place where it stands.
+  rest(y) {
+    this.view.setDepth(UI_DEPTH.token + y * DEPTH_PER_PIXEL);
   }
 
   // Hops through each progress value in turn.
   async moveAlong(progressSteps) {
     this.view.setDepth(UI_DEPTH.tokenMoving);
+    let end = this.view.y;
     for (const progress of progressSteps) {
       const { x, y } = this.pixelFor(progress);
+      end = y;
       await Promise.all([
         this.animator.tween(this.view, { x, y }, 140),
         this.animator.tween(this.view, { scale: this.baseScale * 1.2, yoyo: true }, 70),
       ]);
     }
-    this.view.setDepth(UI_DEPTH.token);
+    this.rest(end);
   }
 
   // Quick blink, used when this token is captured.
@@ -75,6 +90,7 @@ export class Token {
   // Moves to a final resting spot, shrunk and offset when sharing a cell with other tokens.
   settle(x, y, scale, animate = true) {
     this.baseScale = scale;
+    this.rest(y);
     if (!animate) {
       this.view.setPosition(x, y).setScale(scale);
       return Promise.resolve();

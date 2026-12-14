@@ -17,7 +17,7 @@ import { decodePng, downscale, encodePng } from './png.mjs';
 //                    cut to a fixed rectangle and scaled (src/config/setupPopup.js)
 //   dice.png         the six faces of the die from dice-sheet.png, in a sheet of 3 x 2 cells of 128 px (faces 1 2 3 on the top row, 4 5 6 below),
 //                    each cropped to the die and made the same size, centred in its cell
-//   token-<colour>.png   the four pieces, cropped to the piece and made small (they are drawn about 40 px wide)
+//   token-<colour>.png   the four pieces (from Red-1, Yellow-2, Blue-3, Green-4), cropped to the piece and made small, keeping their shape
 //   bg-small.png     the background (from bg2.png) at half size
 const DIR = new URL('../img/elements/', import.meta.url);
 const read = (name) => decodePng(fs.readFileSync(new URL(name, DIR)));
@@ -193,8 +193,8 @@ function buildDice() {
 }
 
 // --- the pieces ----------------------------------------------------------------------------------------------------------
-const TOKENS = { red: 'Red-T.png', green: 'Green-T.png', yellow: 'Yellow-T.png', blue: 'Blue-T.png' };
-const TOKEN_PX = 128; // the piece's width in the made picture
+const TOKENS = { red: 'Red-1.png', green: 'Green-4.png', yellow: 'Yellow-2.png', blue: 'Blue-3.png' };
+const TOKEN_PX = 192; // the piece's height in the made picture (the pieces are tall characters, drawn about 60 px high)
 
 function buildToken(colour, file) {
   const src = read(file);
@@ -209,18 +209,9 @@ function buildToken(colour, file) {
   }
   const w = x1 - x0 + 1;
   const h = y1 - y0 + 1;
-  const side = Math.max(w, h); // square, the piece centred, so it rotates and scales about its middle
-  const square = Buffer.alloc(side * side * 4);
-  const ox = Math.floor((side - w) / 2);
-  const oy = Math.floor((side - h) / 2);
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const from = ((y0 + y) * src.width + (x0 + x)) * 4;
-      const to = ((oy + y) * side + (ox + x)) * 4;
-      for (let c = 0; c < 4; c++) square[to + c] = src.pixels[from + c];
-    }
-  }
-  write(`token-${colour}.png`, downscale({ width: side, height: side, pixels: square }, TOKEN_PX / side));
+  const crop = Buffer.alloc(w * h * 4);
+  for (let y = 0; y < h; y++) src.pixels.copy(crop, y * w * 4, ((y0 + y) * src.width + x0) * 4, ((y0 + y) * src.width + x0 + w) * 4);
+  write(`token-${colour}.png`, downscale({ width: w, height: h, pixels: crop }, TOKEN_PX / h));
 }
 
 for (const [colour, sheet] of Object.entries(SHEETS)) buildBoard(colour, sheet);
