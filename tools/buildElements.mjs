@@ -17,7 +17,7 @@ import { decodePng, downscale, encodePng } from './png.mjs';
 //                    cut to a fixed rectangle and scaled (src/config/setupPopup.js)
 //   dice.png         the six faces of the die from dice-sheet.png, in a sheet of 3 x 2 cells of 128 px (faces 1 2 3 on the top row, 4 5 6 below),
 //                    each cropped to the die and made the same size, centred in its cell
-//   token-<colour>.png   the four pieces (from Red, Yellow, Blue, Green), cropped to the piece and made small, keeping their shape
+//   ../tokens/token-<colour>.png   the four pieces (from Red, Yellow, Blue, Green in img/tokens), cropped to the piece and made small, keeping their shape
 //   bg-small.png     the background (from bg2.png) at half size
 const DIR = new URL('../img/elements/', import.meta.url);
 const read = (name) => decodePng(fs.readFileSync(new URL(name, DIR)));
@@ -197,7 +197,7 @@ const TOKENS = { red: 'Red.png', green: 'Green.png', yellow: 'Yellow.png', blue:
 const TOKEN_PX = 192; // the piece's height in the made picture (the pieces are characters on round bases, drawn about 60 px high)
 
 function buildToken(colour, file) {
-  const src = read(file);
+  const src = read(`../tokens/${file}`);
   // crop to what is not transparent (the pictures have a lot of empty margin)
   let x0 = src.width, y0 = src.height, x1 = 0, y1 = 0;
   for (let y = 0; y < src.height; y++) {
@@ -211,7 +211,7 @@ function buildToken(colour, file) {
   const h = y1 - y0 + 1;
   const crop = Buffer.alloc(w * h * 4);
   for (let y = 0; y < h; y++) src.pixels.copy(crop, y * w * 4, ((y0 + y) * src.width + x0) * 4, ((y0 + y) * src.width + x0 + w) * 4);
-  write(`token-${colour}.png`, downscale({ width: w, height: h, pixels: crop }, TOKEN_PX / h));
+  write(`../tokens/token-${colour}.png`, downscale({ width: w, height: h, pixels: crop }, TOKEN_PX / h));
 }
 
 for (const [colour, sheet] of Object.entries(SHEETS)) buildBoard(colour, sheet);
