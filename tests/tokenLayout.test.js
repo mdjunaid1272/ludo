@@ -7,13 +7,14 @@ const all = (overrides = {}) => ({ red: yard(), green: yard(), yellow: yard(), b
 const dist = (a, b) => Math.hypot(a.gx - b.gx, a.gy - b.gy);
 
 describe('stackedCells', () => {
-  it('has nothing for a lone token, a pair, or tokens in yards and at home', () => {
+  it('has nothing for a lone token, or tokens in yards and at home', () => {
     expect(stackedCells(all())).toEqual([]);
-    expect(stackedCells(all({ red: [4, 4, -1, -1] }))).toEqual([]);
+    expect(stackedCells(all({ red: [4, 5, -1, -1] }))).toEqual([]);
     expect(stackedCells(all({ red: [FINISHED, FINISHED, FINISHED, FINISHED] }))).toEqual([]);
   });
 
-  it('reports a cell with three tokens, and with four, with its count', () => {
+  it('reports a cell with two tokens, with three and with four, with its count', () => {
+    expect(stackedCells(all({ red: [4, 4, -1, -1] }))).toEqual([{ ...positionFor('red', 4, 0), count: 2 }]);
     const three = stackedCells(all({ red: [4, 4, 4, -1] }));
     expect(three).toEqual([{ ...positionFor('red', 4, 0), count: 3 }]);
     const four = stackedCells(all({ red: [4, 4, 4, 4] }));
@@ -33,7 +34,9 @@ describe('stackedCells', () => {
     const found = mates.filter(Boolean);
     expect(found.length).toBeGreaterThanOrEqual(2); // the track is shared, so the other colours reach this cell too
     const tokens = all({ red: [10, -1, -1, -1] });
-    found.slice(0, 2).forEach(([c, p]) => { tokens[c] = [p, -1, -1, -1]; });
+    tokens[found[0][0]] = [found[0][1], -1, -1, -1];
+    expect(stackedCells(tokens)).toEqual([{ ...a, count: 2 }]); // red and one other colour
+    tokens[found[1][0]] = [found[1][1], -1, -1, -1];
     expect(stackedCells(tokens)).toEqual([{ ...a, count: 3 }]);
   });
 });

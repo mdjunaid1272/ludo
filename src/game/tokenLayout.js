@@ -26,7 +26,7 @@ function groupTokens(tokens) {
 }
 
 // Cells with this many tokens or more get a small count above them.
-export const STACK_NOTE_FROM = 3;
+export const STACK_NOTE_FROM = 2;
 
 // The cells holding STACK_NOTE_FROM or more tokens: [{ gx, gy, count }], so the game can say how many are stacked there.
 export function stackedCells(tokens) {
