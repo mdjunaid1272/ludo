@@ -119,7 +119,8 @@ const SCHEMAS = {
   },
   start: (m) => ({ t: m.t }),
   rematch: (m) => ({ t: m.t }),
-  roll: (m) => ({ t: m.t }),
+  // `value` (1 to 6) is only for testing: the server ignores it unless it was started with LUDO_TEST_DICE=1.
+  roll: (m) => (isInt(m.value, 1, 6) ? { t: 'roll', value: m.value } : { t: 'roll' }),
   move(m) {
     if (!isInt(m.index, 0, 3)) throw 'invalid token index';
     return { t: 'move', index: m.index };

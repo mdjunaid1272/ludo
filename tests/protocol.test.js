@@ -59,6 +59,12 @@ describe('parseClientMessage: valid messages', () => {
     expect(ok({ t: 'roll', admin: true, __proto__: { x: 1 } })).toEqual({ t: 'roll' });
     expect(ok({ t: 'move', index: 1, hack: 'x' })).toEqual({ t: 'move', index: 1 });
   });
+
+  it('keeps a test dice value of 1 to 6 on a roll and drops anything else', () => {
+    expect(ok({ t: 'roll', value: 6 })).toEqual({ t: 'roll', value: 6 });
+    expect(ok({ t: 'roll', value: 7 })).toEqual({ t: 'roll' });
+    expect(ok({ t: 'roll', value: '6' })).toEqual({ t: 'roll' });
+  });
 });
 
 describe('parseClientMessage: rejects bad input without throwing', () => {

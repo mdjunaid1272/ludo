@@ -400,7 +400,7 @@ export class Room {
       case 'removeAi': return this.#removeAi(member, msg.color);
       case 'start': return this.#start(member);
       case 'rematch': return this.#rematch(member);
-      case 'roll': return this.#humanRoll(member);
+      case 'roll': return this.#humanRoll(member, msg.value);
       case 'move': return this.#humanMove(member, msg.index);
       case 'react': return this.#react(member, msg.id);
       case 'sync':
@@ -473,12 +473,14 @@ export class Room {
     this.#broadcastRoom();
   }
 
-  #humanRoll(member) {
+  #humanRoll(member, wanted) {
     if (!this.#isPlaying(member)) return;
     if (member.color !== this.state.currentPlayer) return this.#error(member.conn, 'not_your_turn', 'It is not your turn.');
     if (this.state.phase !== PHASE.ROLL) return this.#error(member.conn, 'bad_phase', 'You cannot roll now.');
     member.away = false;
-    this.#doRoll({});
+    // Testing only: a server started with LUDO_TEST_DICE=1 lets a player choose the number (1 to 6). Without it the value is ignored.
+    const chosen = process.env.LUDO_TEST_DICE === '1' && Number.isInteger(wanted) && wanted >= 1 && wanted <= 6 ? wanted : null;
+    this.#doRoll({}, chosen);
   }
 
   #humanMove(member, index) {
@@ -514,10 +516,10 @@ export class Room {
 
   // --- the game --------------------------------------------------------------------------------
 
-  #doRoll(flags) {
+  #doRoll(flags, chosen = null) {
     const { state } = this;
     const player = state.currentPlayer;
-    const value = state.rollDice(this.rng);
+    const value = state.rollDice(chosen === null ? this.rng : () => (chosen - 1) / 6 + 0.01);
     this.seq += 1;
     // utoMove tells clients the server will play the only legal move itself, so they should not prompt.
     const autoMove = this.#autoSingle() ? { autoMove: true } : {};
