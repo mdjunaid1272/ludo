@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import { BOARD_MARGIN_CELLS, BOARD_YARDS } from '../src/config/boardPicture.js';
 import { HOME_LANE_CELLS, PLAYER_IDS, START_INDEX, TRACK_CELLS } from '../src/game/path.js';
 import { POPUPS, POPUP_MADE_WIDTH } from '../src/config/setupPopup.js';
+import { SETTINGS_BOARD, SETTINGS_BOARD_MADE_WIDTH } from '../src/config/settingsBoard.js';
 import { decodePng, downscale, encodePng } from './png.mjs';
 
 // Prepares the pictures in img/elements for the game (npm run build:elements). The originals stay as they are; the game loads
@@ -15,6 +16,7 @@ import { decodePng, downscale, encodePng } from './png.mjs';
 //                    warped), as wide as board.png; the edge next to the board fades out, over the margin, into board.png
 //   setup-popup.png, setup-popup-local.png   the "How many players?" popups of Player vs Computer and Local Multiplayer from img/UI boards,
 //                    cut to a fixed rectangle and scaled (src/config/setupPopup.js)
+//   settings-board.png   the Settings screen's board from img/UI boards, cut and scaled (src/config/settingsBoard.js)
 //   dice.png         the six faces of the die from dice-sheet.png, in a sheet of 3 x 2 cells of 128 px (faces 1 2 3 on the top row, 4 5 6 below),
 //                    each cropped to the die and made the same size, centred in its cell
 //   ../tokens/token-<colour>.png   the four pieces (from Red, Yellow, Blue, Green in img/tokens), cropped to the piece and made small, keeping their shape
@@ -153,6 +155,14 @@ function buildSetupPopups() {
   }
 }
 
+function buildSettingsBoard() {
+  const { source, name, crop: { x, y, w, h } } = SETTINGS_BOARD;
+  const src = read(source);
+  const crop = Buffer.alloc(w * h * 4);
+  for (let row = 0; row < h; row++) src.pixels.copy(crop, row * w * 4, ((y + row) * src.width + x) * 4, ((y + row) * src.width + x + w) * 4);
+  write(name, downscale({ width: w, height: h, pixels: crop }, SETTINGS_BOARD_MADE_WIDTH / w));
+}
+
 // --- the die ------------------------------------------------------------------------------------------------------------
 const DIE_CELL = 128; // the size of one face's cell in the made sheet
 const DIE_PX = 118; // the width the die is made, inside its cell
@@ -217,6 +227,7 @@ function buildToken(colour, file) {
 for (const [colour, sheet] of Object.entries(SHEETS)) buildBoard(colour, sheet);
 buildStrips();
 buildSetupPopups();
+buildSettingsBoard();
 buildDice();
 for (const [colour, file] of Object.entries(TOKENS)) buildToken(colour, file);
 const bg = read('bg2.png');

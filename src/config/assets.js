@@ -19,6 +19,7 @@ import boardBlueUrl from '../../img/elements/board-blue.png';
 import boardGreenUrl from '../../img/elements/board-green.png';
 import boardRedUrl from '../../img/elements/board-red.png';
 import boardYellowUrl from '../../img/elements/board-yellow.png';
+import settingsBoardUrl from '../../img/elements/settings-board.png';
 import setupPopupLocalUrl from '../../img/elements/setup-popup-local.png';
 import setupPopupUrl from '../../img/elements/setup-popup.png';
 import diceUrl from '../../img/elements/dice.png';
@@ -82,11 +83,13 @@ export const BOARD_BOTTOM_IMAGE = 'board-bottom';
 export const DICE_SHEET = { key: 'dice-faces', url: diceUrl, frameWidth: 128, frameHeight: 128 };
 // The "how many players?" popups, by game mode (src/config/setupPopup.js).
 export const SETUP_POPUP_IMAGES = { computer: 'setup-popup', local: 'setup-popup-local' };
-export const tokenImageKey = (colorId) => `token-${colorId}`;
+export const SETTINGS_BOARD_IMAGE = 'settings-board'; // the Settings screen (src/config/settingsBoard.js)
+export const tokenImageKey =(colorId) => `token-${colorId}`;
 export const ELEMENT_IMAGES = [
   { key: BACKGROUND_IMAGE, url: backgroundUrl },
   { key: SETUP_POPUP_IMAGES.computer, url: setupPopupUrl },
   { key: SETUP_POPUP_IMAGES.local, url: setupPopupLocalUrl },
+  { key: SETTINGS_BOARD_IMAGE, url: settingsBoardUrl },
   { key: BOARD_TOP_IMAGE, url: boardTopUrl },
   { key: BOARD_BOTTOM_IMAGE, url: boardBottomUrl },
   { key: tokenImageKey('red'), url: redTokenUrl },

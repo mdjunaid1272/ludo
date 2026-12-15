@@ -92,6 +92,11 @@ export function summarizeSettings(settings) {
 
 // The next value in `options` after `current`, wrapping round.
 export function cycleOption(options, current) {
+  return stepOption(options, current, 1);
+}
+
+// The value `direction` (1 or -1) places after `current` in `options`, wrapping round. An unknown `current` is treated as index -1.
+export function stepOption(options, current, direction) {
   const i = options.indexOf(current);
-  return options[(i + 1) % options.length];
+  return options[(((i + direction) % options.length) + options.length) % options.length];
 }
