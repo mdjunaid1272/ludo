@@ -1,6 +1,7 @@
-import { SETUP_POPUP_IMAGES } from '../config/assets.js';
+import { PICK_BOARD_IMAGE, SETUP_POPUP_IMAGES } from '../config/assets.js';
 import { PLAYERS } from '../config/constants.js';
 import { layout } from '../config/layout.js';
+import { PICK_BOARD, PICK_BOARD_MADE_WIDTH } from '../config/pickBoard.js';
 import { POPUPS, POPUP_MADE_WIDTH } from '../config/setupPopup.js';
 import { PLAYER_COUNTS, isValidColorSet, playersFor } from '../game/settings.js';
 import { PLAY_ONLINE_SIZE } from '../online/protocol.js';
@@ -21,7 +22,8 @@ export const SETUP_TITLES = { computer: 'Player vs Computer', local: 'Local Mult
 //                          (with 4 players every colour plays, so the game starts straight away)
 //        mode 'online'   - "pick your colour": the only step; tapping one starts the search for a match
 // The first step of Player vs Computer and of Local Multiplayer is a picture (img/UI boards) with the title, the question and the
-// three buttons in it; invisible tap areas lie over its buttons. Everything else uses the drawn panel.
+// three buttons in it; invisible tap areas lie over its buttons. The colour step of Player vs Computer is a picture too (the title and the line
+// above the buttons are in it, the game adds the number of players and the four colour buttons). Everything else uses the drawn panel.
 // Cancel (step 1) / Back (step 2) and the Escape key step backwards. The previous choices are pre-selected
 // or outlined in gold. `onStart({ count, colors })` is called when the game should begin; `onCancel()` when
 // the popup is dismissed.
@@ -71,10 +73,16 @@ export class SetupDialog {
     this.content = [];
     const s = layout.setup;
 
-    const pictured = step === 1 && Boolean(POPUPS[this.mode]) && Boolean(this.scene.textures?.exists?.(SETUP_POPUP_IMAGES[this.mode]));
-    for (const object of this.plain) object.setVisible(!pictured);
+    const exists = (key) => Boolean(this.scene.textures?.exists?.(key));
+    const pictured = step === 1 && Boolean(POPUPS[this.mode]) && exists(SETUP_POPUP_IMAGES[this.mode]);
+    const picturedColours = step === 2 && this.mode === 'computer' && exists(PICK_BOARD_IMAGE);
+    for (const object of this.plain) object.setVisible(!pictured && !picturedColours);
     if (pictured) {
       this.buildPicturedStep1();
+      return;
+    }
+    if (picturedColours) {
+      this.buildPicturedColours();
       return;
     }
 
@@ -123,6 +131,32 @@ export class SetupDialog {
         this.chooseCount(n);
       });
     }
+    this.buildFooter(top + height + gap + s.backH / 2);
+  }
+
+  // The colour step of Player vs Computer: the picture, the number of players written into its line, a row of colour buttons in its empty
+  // middle, and Back under it.
+  buildPicturedColours() {
+    const { scene } = this;
+    const s = layout.setup;
+    const gap = 16;
+    const k = Math.min(s.w / PICK_BOARD.bodyWidth, (layout.height - 40 - s.backH - gap) / PICK_BOARD.height);
+    const width = PICK_BOARD_MADE_WIDTH * k;
+    const height = PICK_BOARD.height * k;
+    const top = (layout.height - (height + gap + s.backH)) / 2;
+    const left = s.cx - width / 2;
+    this.add(this.content, scene.add.image(s.cx, top, PICK_BOARD_IMAGE).setOrigin(0.5, 0).setDisplaySize(width, height));
+    const { digit, row } = PICK_BOARD;
+    this.add(this.content, addText(scene, left + digit.x * k, top + digit.y * k, String(this.count), { fontSize: `${Math.round(digit.h * k * 1.35)}px`, color: '#ffffff' }).setOrigin(0.5));
+    const buttonGap = 10;
+    const colorW = Math.min(s.colorW, (row.w * k - buttonGap * 3) / PLAYERS.length);
+    this.colourRow(
+      (p) => ({
+        outlineColor: p.id === this.lastColor ? UI.accent : 0xffffff,
+        onClick: () => this.start([p.id]),
+      }),
+      { cx: left + row.x * k, y: top + row.y * k, colorW, gap: buttonGap },
+    );
     this.buildFooter(top + height + gap + s.backH / 2);
   }
 
@@ -178,19 +212,19 @@ export class SetupDialog {
     }));
   }
 
-  colourRow(optionsFor) {
+  colourRow(optionsFor, { cx = layout.setup.cx, y = layout.setup.rowY, colorW = layout.setup.colorW, gap = layout.setup.colorGap } = {}) {
     const s = layout.setup;
-    const total = s.colorW * PLAYERS.length + s.colorGap * (PLAYERS.length - 1);
+    const total = colorW * PLAYERS.length + gap * (PLAYERS.length - 1);
     PLAYERS.forEach((p, i) => {
-      const x = s.cx - total / 2 + s.colorW / 2 + i * (s.colorW + s.colorGap);
+      const x = cx - total / 2 + colorW / 2 + i * (colorW + gap);
       const { alpha = 1, ...options } = optionsFor(p);
-      const button = new Button(this.scene, x, s.rowY, {
+      const button = new Button(this.scene, x, y, {
         label: p.label,
         color: p.color,
         textColor: p.id === 'yellow' ? '#222222' : '#ffffff', // yellow is too light for white text
-        width: s.colorW,
+        width: colorW,
         height: s.btnH,
-        fontSize: s.colorFont,
+        fontSize: Math.min(s.colorFont, (colorW - 16) / (s.colorW - 16) * s.colorFont),
         ...options,
       });
       button.setAlpha(alpha);
