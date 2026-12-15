@@ -4,6 +4,7 @@ import { HOME_LANE_CELLS, PLAYER_IDS, START_INDEX, TRACK_CELLS } from '../src/ga
 import { POPUPS, POPUP_MADE_WIDTH } from '../src/config/setupPopup.js';
 import { PICK_BOARDS, PICK_BOARD_MADE_WIDTH } from '../src/config/pickBoard.js';
 import { LEAVE_BOARD, LEAVE_BOARD_MADE_WIDTH } from '../src/config/leaveBoard.js';
+import { PROFILE_BOARD, PROFILE_BOARD_MADE_WIDTH, PROFILE_ERASE, PROFILE_HOLE } from '../src/config/profileBoard.js';
 import { MISSING_DIE_PIP, SETTINGS_BOARD, SETTINGS_BOARD_MADE_WIDTH } from '../src/config/settingsBoard.js';
 import { decodePng, downscale, encodePng } from './png.mjs';
 
@@ -183,6 +184,28 @@ function buildSettingsBoard() {
   write(name, downscale({ width: w, height: h, pixels: crop }, SETTINGS_BOARD_MADE_WIDTH / w));
 }
 
+// The Your profile popup: the name, the typed text and its counter painted out, the avatar's window made see-through (profileBoard.js).
+function buildProfileBoard() {
+  const { source, name, crop: { x, y, w, h } } = PROFILE_BOARD;
+  const src = read(source);
+  const { pixels, width } = src;
+  for (const { x0, x1, y0, y1, from } of PROFILE_ERASE) {
+    for (let row = y0; row <= y1; row++) {
+      const f = (row * width + from) * 4;
+      for (let col = x0; col <= x1; col++) pixels.copy(pixels, (row * width + col) * 4, f, f + 4);
+    }
+  }
+  const { cx, cy, r, bottom } = PROFILE_HOLE;
+  for (let row = Math.floor(cy - r); row < bottom; row++) {
+    for (let col = Math.floor(cx - r); col <= Math.ceil(cx + r); col++) {
+      if (Math.hypot(col + 0.5 - cx, row + 0.5 - cy) <= r) pixels[(row * width + col) * 4 + 3] = 0;
+    }
+  }
+  const crop = Buffer.alloc(w * h * 4);
+  for (let row = 0; row < h; row++) pixels.copy(crop, row * w * 4, ((y + row) * width + x) * 4, ((y + row) * width + x + w) * 4);
+  write(name, downscale({ width: w, height: h, pixels: crop }, PROFILE_BOARD_MADE_WIDTH / w));
+}
+
 function buildLeaveBoard() {
   const { source, name, crop: { x, y, w, h } } = LEAVE_BOARD;
   const src = read(source);
@@ -273,6 +296,7 @@ buildStrips();
 buildSetupPopups();
 buildSettingsBoard();
 buildLeaveBoard();
+buildProfileBoard();
 buildPickBoards();
 buildDice();
 for (const [colour, file] of Object.entries(TOKENS)) buildToken(colour, file);

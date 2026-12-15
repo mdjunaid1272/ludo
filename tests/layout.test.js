@@ -133,32 +133,6 @@ describe.each(VIEWPORTS)('layout for %s', (_name, vw, vh) => {
     if (vw <= 915 && vw >= 360 && vh >= 640 && vh >= vw) expect(slots.every(Boolean), 'names beside all four avatars').toBe(true);
   });
 
-  it('has a profile popup that fits the screen, with touch-sized buttons and a text field', () => {
-    const p = l.profile;
-    expect(p.top).toBeGreaterThanOrEqual(-0.5);
-    expect(p.top + p.h).toBeLessThanOrEqual(l.height + 0.5);
-    expect(p.cx - p.w / 2).toBeGreaterThanOrEqual(-0.5);
-    expect(p.cx + p.w / 2).toBeLessThanOrEqual(l.width + 0.5);
-    expect(real(p.fieldH), 'text field height').toBeGreaterThanOrEqual(MIN_TOUCH - 0.5);
-    expect(real(p.footH), 'Save / Cancel height').toBeGreaterThanOrEqual(MIN_TOUCH - 0.5);
-    // top to bottom, nothing crosses anything else
-    const rows = [
-      [p.titleY - p.titleFont * 0.6, p.titleY + p.titleFont * 0.6],
-      ...(p.avatar > 0 ? [[p.avatarY - p.avatar / 2, p.avatarY + p.avatar / 2]] : []),
-      [p.nameY - p.nameFont * 0.65, p.nameY + p.nameFont * 0.65],
-      [p.fieldY - p.fieldH / 2, p.fieldY + p.fieldH / 2],
-      [p.noteY - p.noteFont * 0.65, p.noteY + p.noteFont * 0.65],
-      [p.footY - p.footH / 2, p.footY + p.footH / 2],
-    ];
-    for (let i = 1; i < rows.length; i++) expect(rows[i][0], `row ${i} starts below row ${i - 1}`).toBeGreaterThanOrEqual(rows[i - 1][1] - 0.5);
-    expect(rows[0][0]).toBeGreaterThanOrEqual(p.top - 0.5);
-    expect(rows.at(-1)[1]).toBeLessThanOrEqual(p.top + p.h + 0.5);
-    // a 16 character name and the 16/16 counter fit the width they have
-    expect(estimateTextWidth(PROFILE_NAME_CHARS, p.nameFont)).toBeLessThanOrEqual(p.inner + 0.5);
-    expect(real(p.nameFont), 'current name size on screen').toBeGreaterThanOrEqual(12 - slack);
-    expect(real(p.fieldFont), 'typed text size on screen').toBeGreaterThanOrEqual(12);
-  });
-
   it('has a "finished" popup that fits the screen, top to bottom, with a touch-sized Continue button', () => {
     const p = finishLayout(l);
     expect(p.top).toBeGreaterThanOrEqual(-0.5);

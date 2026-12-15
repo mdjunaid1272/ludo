@@ -1,17 +1,18 @@
+import { PROFILE_BOARD_IMAGE } from '../config/assets.js';
 import { layout } from '../config/layout.js';
+import { PROFILE_BOARD, PROFILE_BOARD_MADE_WIDTH } from '../config/profileBoard.js';
 import { NAME_MAX, validateName } from '../game/playerName.js';
-import { Avatar } from '../objects/Avatar.js';
-import { Button } from '../objects/Button.js';
 import { avatarForName } from './profileAvatar.js';
 import { addText } from './SpriteText.js';
 import { popupIn, popupOut } from '../systems/transitions.js';
-import { UI } from './theme.js';
 
 const DEPTH = 1000;
+const PURPLE = 0x8c02f8; // the colour of the picture's round window, behind the avatar
 
-// The "Your profile" popup: your avatar and current name, a text field to change it (with a character counter and a
-// message when the name is not allowed), and Cancel / Save. The field is a real text box laid over the canvas, so phones
-// bring up their keyboard and people can paste; everything else is drawn in the game.
+// The "Your profile" popup: the picture (img/UI boards) with the title, the name pill, the field and the Cancel and Save buttons in it, and
+// on it the player's avatar (seen through the round window of the picture), their current name, a character counter, and a message when the
+// name is not allowed. The field is a real text box laid over the picture, so phones bring up their keyboard and people can paste; Cancel and
+// Save have tap areas over the picture's buttons, and Save is dimmed for a name that is not allowed.
 //   `name`      the current name
 //   `onSave(name)` called with the cleaned, valid name when Save is pressed
 //   `onCancel()`  when the popup is dismissed without saving (Cancel, Escape)
@@ -24,31 +25,35 @@ export class ProfileDialog {
     this.closed = false;
     this.items = [];
 
-    const p = layout.profile;
+    const b = PROFILE_BOARD;
+    const k = Math.min((layout.width - 30) / PROFILE_BOARD_MADE_WIDTH, (layout.height - 40) / b.height);
+    const left = (layout.width - PROFILE_BOARD_MADE_WIDTH * k) / 2;
+    const top = (layout.height - b.height * k) / 2;
+    this.geom = { k, left, top };
+    const X = (x) => left + x * k;
+    const Y = (y) => top + y * k;
+
     this.add(scene.add.rectangle(layout.width / 2, layout.height / 2, layout.width, layout.height, 0x000000, 0.65).setInteractive()); // blocks what is behind
-    const panel = scene.add.graphics();
-    panel.fillStyle(UI.panel, 1).fillRoundedRect(p.cx - p.w / 2, p.top, p.w, p.h, 24);
-    panel.lineStyle(3, UI.border, 1).strokeRoundedRect(p.cx - p.w / 2, p.top, p.w, p.h, 24);
-    this.add(panel);
-    this.add(addText(scene, p.cx, p.titleY, 'Your profile', { fontSize: `${p.titleFont}px`, color: '#ffffff' }).setOrigin(0.5));
-    if (p.avatar > 0) {
-      const key = avatarForName(name);
-      if (key && scene.textures.exists(key)) this.add(new Avatar(scene, p.cx, p.avatarY, { textureKey: key, size: p.avatar, color: UI.accent }).setTurn(true));
+    // The avatar goes behind the picture, whose round window is see-through: a purple disc under it, then the avatar a little bigger than the window.
+    this.add(scene.add.circle(X(b.avatar.x), Y(b.avatar.y), b.avatar.r * k * 1.04, PURPLE));
+    const key = avatarForName(name);
+    if (key && scene.textures.exists(key)) {
+      const picture = scene.add.image(X(b.avatar.x), Y(b.avatar.y), key);
+      picture.setScale((b.avatar.r * 2 * k * 1.06) / Math.min(picture.width, picture.height));
+      this.add(picture);
     }
-    this.currentName = this.add(addText(scene, p.cx, p.nameY, name, { fontSize: `${p.nameFont}px`, color: '#ffd54f' }).setOrigin(0.5));
+    this.add(scene.add.image(layout.width / 2, top, PROFILE_BOARD_IMAGE).setOrigin(0.5, 0).setDisplaySize(PROFILE_BOARD_MADE_WIDTH * k, b.height * k));
 
-    // The field itself is drawn here (so it matches the game); the text box laid over it has no frame of its own.
-    const field = scene.add.graphics();
-    field.fillStyle(UI.panelLight, 1).fillRoundedRect(p.cx - p.fieldW / 2, p.fieldY - p.fieldH / 2, p.fieldW, p.fieldH, 14);
-    this.fieldFrame = field;
-    this.add(field);
-    this.message = this.add(addText(scene, p.cx - p.fieldW / 2, p.noteY, '', { fontSize: `${p.noteFont}px`, color: '#ef9a9a' }).setOrigin(0, 0.5));
-    this.counter = this.add(addText(scene, p.cx + p.fieldW / 2, p.noteY, '', { fontSize: `${p.noteFont}px`, color: UI.muted }).setOrigin(1, 0.5));
+    const t = b.nameText;
+    const label = this.add(addText(scene, X(t.x), Y(t.y), name, { fontSize: `${t.h * k}px`, color: '#ffd54f' }).setOrigin(0.5));
+    if (label.width > t.maxW * k) label.setScale((t.maxW * k) / label.width); // a long name shrinks to fit the pill
+    this.counter = this.add(addText(scene, X(b.counter.x), Y(b.counter.y), '', { fontSize: `${28 * k * 1.2}px`, color: '#ffffff' }).setOrigin(1, 0.5));
+    this.message = this.add(addText(scene, X(b.note.x), Y(b.note.y), '', { fontSize: `${26 * k * 1.2}px`, color: '#ef9a9a' }).setOrigin(0, 0.5));
 
-    const half = p.footW / 2 + p.footGap / 2;
-    const foot = { width: p.footW, height: p.footH, fontSize: p.footFont };
-    this.add(new Button(scene, p.cx - half, p.footY, { ...foot, label: 'Cancel', color: UI.neutral, onClick: () => this.cancel() }));
-    this.save = this.add(new Button(scene, p.cx + half, p.footY, { ...foot, label: 'Save', color: UI.ok, onClick: () => this.trySave() }));
+    // Cancel and Save: tap areas over the picture's buttons. Save is dimmed (and does nothing) while the name is not allowed.
+    this.dim = this.add(scene.add.graphics());
+    this.area(b.buttons.cancel, () => this.cancel());
+    this.area(b.buttons.save, () => this.trySave());
 
     this.escape = () => this.cancel();
     scene.input.keyboard?.on('keydown-ESC', this.escape);
@@ -64,7 +69,18 @@ export class ProfileDialog {
     return object;
   }
 
-  // The text box, placed over the drawn field. The page's coordinates are the canvas's scaled by (shown width / layout width).
+  area({ x, y, w, h }, action) {
+    const { k, left, top } = this.geom;
+    const cx = left + x * k;
+    const cy = top + y * k;
+    const glow = this.add(this.scene.add.rectangle(cx, cy, w * k, h * k, 0xffffff, 0));
+    const zone = this.add(this.scene.add.rectangle(cx, cy, w * k, h * k, 0xffffff, 0.001).setInteractive({ useHandCursor: true }));
+    zone.on('pointerover', () => glow.setFillStyle(0xffffff, 0.12));
+    zone.on('pointerout', () => glow.setFillStyle(0xffffff, 0));
+    zone.on('pointerdown', () => action());
+  }
+
+  // The text box, placed over the picture's field. The page's coordinates are the canvas's scaled by (shown width / layout width).
   buildInput() {
     const doc = globalThis.document;
     if (!doc) return;
@@ -79,7 +95,7 @@ export class ProfileDialog {
     input.setAttribute('enterkeyhint', 'done');
     input.id = 'ludo-name-input';
     Object.assign(input.style, {
-      position: 'fixed', boxSizing: 'border-box', margin: '0', padding: '0 14px', border: '0', outline: 'none', background: 'transparent',
+      position: 'fixed', boxSizing: 'border-box', margin: '0', padding: '0 4px', border: '0', outline: 'none', background: 'transparent',
       color: '#ffffff', fontFamily: 'Arial, sans-serif', fontWeight: '700', zIndex: '10',
     });
     input.addEventListener('input', () => this.refresh());
@@ -101,14 +117,15 @@ export class ProfileDialog {
     const canvas = this.scene.sys.game.canvas;
     const rect = canvas?.getBoundingClientRect?.();
     if (!rect || !this.input) return;
-    const p = layout.profile;
-    const k = rect.width / layout.width;
+    const f = PROFILE_BOARD.field;
+    const { k, left, top } = this.geom;
+    const scale = rect.width / layout.width; // page pixels per game pixel
     Object.assign(this.input.style, {
-      left: `${rect.left + (p.cx - p.fieldW / 2) * k}px`,
-      top: `${rect.top + (p.fieldY - p.fieldH / 2) * k}px`,
-      width: `${p.fieldW * k}px`,
-      height: `${p.fieldH * k}px`,
-      fontSize: `${p.fieldFont * k}px`,
+      left: `${rect.left + (left + (f.x - f.w / 2) * k) * scale}px`,
+      top: `${rect.top + (top + (f.y - f.h / 2) * k) * scale}px`,
+      width: `${f.w * k * scale}px`,
+      height: `${f.h * k * scale}px`,
+      fontSize: `${f.h * 0.5 * k * scale}px`,
     });
   }
 
@@ -122,13 +139,15 @@ export class ProfileDialog {
     const result = validateName(text);
     const length = text.trim().length;
     this.counter.setText(`${length}/${NAME_MAX}`);
-    this.counter.setColor(length > NAME_MAX ? '#ef9a9a' : UI.muted);
-    this.message.setText(result.ok ? '' : result.error);
-    this.save.setEnabled(result.ok);
-    this.fieldFrame.clear();
-    const p = layout.profile;
-    this.fieldFrame.fillStyle(UI.panelLight, 1).fillRoundedRect(p.cx - p.fieldW / 2, p.fieldY - p.fieldH / 2, p.fieldW, p.fieldH, 14);
-    this.fieldFrame.lineStyle(3, result.ok ? UI.accent : UI.danger, 1).strokeRoundedRect(p.cx - p.fieldW / 2, p.fieldY - p.fieldH / 2, p.fieldW, p.fieldH, 14);
+    this.counter.setColor(length > NAME_MAX ? '#ef9a9a' : '#ffffff');
+    this.message.setText(result.ok ? '' : result.error).setScale(1);
+    const maxW = PROFILE_BOARD.noteMaxW * this.geom.k; // one line only: a long reason shrinks to fit between the field and the buttons
+    if (this.message.width > maxW) this.message.setScale(maxW / this.message.width);
+    this.valid = result.ok;
+    const s = PROFILE_BOARD.saveShape;
+    const { k, left, top } = this.geom;
+    this.dim.clear();
+    if (!result.ok) this.dim.fillStyle(0x0a1a40, 0.6).fillRoundedRect(left + (s.x - s.w / 2) * k, top + (s.y - s.h / 2) * k, s.w * k, s.h * k, (s.h / 2) * k);
   }
 
   trySave() {

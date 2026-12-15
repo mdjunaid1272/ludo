@@ -117,40 +117,6 @@ function profileChip({ ui, corner }) {
   return { x: margin + w / 2, y: margin + corner.settingsH / 2, w, h, pad, avatar, font };
 }
 
-// The profile popup (change your name): a title, your avatar and current name, the text field with its counter and the
-// validation message, and Cancel / Save. Its height follows its content; on a short screen the avatar shrinks (or goes).
-export const PROFILE_TITLE = 'Your profile';
-function profileLayout({ width, height, ui }) {
-  const w = Math.min(560, width - 40);
-  const inner = w - 48;
-  const pad = 22;
-  const gap = 14;
-  const fit = (chars, wanted) => Math.min(wanted, inner / estimateTextWidth(chars, 1));
-  const titleFont = fit(PROFILE_TITLE.length, ui(34, 20));
-  const nameFont = fit(PROFILE_NAME_CHARS, ui(32, 14));
-  const fieldH = ui(60, MIN_TOUCH);
-  const fieldFont = ui(26, 16); // the text typed in the field (a real text box, in the page's own font)
-  const noteFont = Math.min(ui(18, 12), inner / 2 / estimateTextWidth(30, 1));
-  const footH = ui(56, MIN_TOUCH);
-  const fixed = pad + titleFont * 1.2 + gap + nameFont * 1.3 + gap + fieldH + 8 + noteFont * 1.4 + gap + footH + pad;
-  let avatar = ui(96, 56);
-  const room = height - 16 - fixed - gap;
-  if (avatar > room) avatar = room >= 40 ? room : 0; // too small to be worth showing: leave it out
-  const avatarBlock = avatar > 0 ? avatar + gap : 0;
-  const h = fixed + avatarBlock;
-  const top = (height - h) / 2;
-  const titleY = top + pad + titleFont * 0.6;
-  const avatarY = titleY + titleFont * 0.6 + gap + avatar / 2;
-  const nameY = titleY + titleFont * 0.6 + gap + avatarBlock + nameFont * 0.65;
-  const fieldY = nameY + nameFont * 0.65 + gap + fieldH / 2;
-  const noteY = fieldY + fieldH / 2 + 8 + noteFont * 0.7;
-  const footY = noteY + noteFont * 0.7 + gap + footH / 2;
-  return {
-    w, h, top, cx: width / 2, inner, titleY, titleFont, avatar, avatarY, nameY, nameFont,
-    fieldY, fieldW: inner, fieldH, fieldFont, noteY, noteFont, footY, footH, footW: (inner - 16) / 2, footGap: 16, footFont: ui(20, 14),
-  };
-}
-
 // The popup shown when a player gets all tokens home but others play on: the position, the avatar, the name and a
 // Continue button. On a short screen the avatar shrinks (or goes). `l` is a layout object (the current one by default).
 export const FINISH_NOTE_CHARS = 'FINISHED 1ST!'.length;
@@ -498,7 +464,6 @@ function portraitResult({ width, height, scale, boardY, s, rows }) {
     menu: menuLayout({ landscape: false, width, height, ui }),
     modal: modalLayout({ width, height, ui }),
     setup: setupLayout({ width, height, ui }),
-    profile: profileLayout({ width, height, ui }),
     online: onlineLayout({ landscape: false, width, height, ui }),
   };
 }
@@ -593,7 +558,6 @@ function landscapeLayout(vw, vh) {
     menu: menuLayout({ landscape: true, width, height, ui }),
     modal: modalLayout({ width, height, ui }),
     setup: setupLayout({ width, height, ui }),
-    profile: profileLayout({ width, height, ui }),
     online: onlineLayout({ landscape: true, width, height, ui }),
   };
 }
