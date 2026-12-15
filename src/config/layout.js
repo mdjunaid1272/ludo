@@ -1,4 +1,3 @@
-import { SETTING_ROWS } from './settingsRows.js';
 import { GLYPH_WIDTH, TEXT_SCALE } from './textMetrics.js';
 
 // Responsive layout, computed from the browser viewport. Pure: no Phaser, so it can be unit tested
@@ -255,48 +254,6 @@ export function reactionPanelLayout(l) {
   };
 }
 
-function settingsLayout({ landscape, width, height, ui }) {
-  const rows = SETTING_ROWS.length;
-  const maxLabel = Math.max(...SETTING_ROWS.map((r) => r.label.length));
-  const fullBtnH = ui(52, MIN_TOUCH);
-  const footerH = ui(60, MIN_TOUCH);
-  const cols = landscape ? 2 : 1;
-  const margin = 30;
-  const colW = (width - margin * (cols + 1)) / cols;
-  const btnFont = ui(22, 12);
-  const btnW = Math.round(estimateTextWidth(9, btnFont) + 40); // fits "4 players" / "No limit"
-  const footerY = height - footerH / 2 - 20;
-  const titleFont = landscape ? ui(44, 26) : 56;
-  const titleY = landscape ? 52 : 80;
-  const rowTop = Math.round(titleY + titleFont * 0.6 + 24);
-  const perCol = Math.ceil(rows / cols);
-  const room = footerY - footerH / 2 - 16 - rowTop;
-  // On a very small screen the rows cannot all be touch-sized; then the controls shrink to fit
-  // (about 37 px on a 320x480 phone) and `compact` says so. Everywhere else they keep the full size.
-  const compact = room / perCol < fullBtnH + 12;
-  const btnH = compact ? Math.max(0, room / perCol - 12) : fullBtnH;
-  // Rows are at least as tall as the control (plus a gap), up to a comfortable maximum.
-  const step = Math.min(Math.max(landscape ? 130 : 96, btnH + 14), Math.max(room / perCol, 0));
-  // Shrink the label if it would run into the control; the description sits on its own line.
-  const labelRoom = colW - btnW - 44;
-  const labelFont = Math.min(ui(24, 15), labelRoom / (maxLabel * TEXT_WIDTH_FACTOR));
-  const descFont = ui(15, MIN_TEXT);
-  const maxDesc = Math.max(...SETTING_ROWS.map((r) => r.desc.length));
-  // Descriptions are dropped on screens too small to show them beside the control.
-  const showDesc = maxDesc * descFont * TEXT_WIDTH_FACTOR <= labelRoom;
-  return {
-    cols, colW, margin, step, rowH: step - 10, rowTop, btnW, btnH, btnFont, compact,
-    titleY, titleFont,
-    labelFont, descFont, showDesc, labelRoom,
-    footerY, footerH, footerFont: ui(22, 15), resetW: 300, backW: 300, // the two footer buttons (their pictures too) are the same size
-    rowRect: (i) => {
-      const col = Math.floor(i / perCol);
-      const row = i % perCol;
-      return { x: margin + col * (colW + margin), y: rowTop + row * step, w: colW, h: step - 10 };
-    },
-  };
-}
-
 function modalLayout({ width, height, ui }) {
   const w = Math.min(540, width - 40);
   return { w, h: 330, cx: width / 2, cy: height / 2, btnH: ui(64, MIN_TOUCH), btnFont: ui(22, 15), titleFont: 40, messageFont: ui(24, 14) };
@@ -539,7 +496,6 @@ function portraitResult({ width, height, scale, boardY, s, rows }) {
       avatar,
     },
     menu: menuLayout({ landscape: false, width, height, ui }),
-    settings: settingsLayout({ landscape: false, width, height, ui }),
     modal: modalLayout({ width, height, ui }),
     setup: setupLayout({ width, height, ui }),
     profile: profileLayout({ width, height, ui }),
@@ -635,7 +591,6 @@ function landscapeLayout(vw, vh) {
       },
     },
     menu: menuLayout({ landscape: true, width, height, ui }),
-    settings: settingsLayout({ landscape: true, width, height, ui }),
     modal: modalLayout({ width, height, ui }),
     setup: setupLayout({ width, height, ui }),
     profile: profileLayout({ width, height, ui }),

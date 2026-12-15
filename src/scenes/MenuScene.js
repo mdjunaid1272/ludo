@@ -8,6 +8,7 @@ import { Avatar } from '../objects/Avatar.js';
 import { ImageButton } from '../objects/ImageButton.js';
 import { addBackground } from '../ui/background.js';
 import { ProfileDialog } from '../ui/ProfileDialog.js';
+import { SettingsDialog } from '../ui/SettingsDialog.js';
 import { avatarForName } from '../ui/profileAvatar.js';
 import { SetupDialog } from '../ui/SetupDialog.js';
 import { fadeIn, float, goTo, growIn, slideIn } from '../systems/transitions.js';
@@ -16,7 +17,7 @@ import { UI } from '../ui/theme.js';
 
 const TOKEN_COLORS = [COLORS.red, COLORS.green, COLORS.yellow, COLORS.blue];
 
-// Splash page: title and the four game-mode buttons, plus the Settings button in the top right corner.
+// Splash page: title and the four game-mode buttons, plus the Settings button (which opens the Settings popup) in the top right corner.
 export class MenuScene extends Phaser.Scene {
   constructor() {
     super('MenuScene');
@@ -51,7 +52,7 @@ export class MenuScene extends Phaser.Scene {
       tileW: m.settingsW,
       tileH: m.settingsH,
       cellH: m.settingsH,
-      onClick: () => goTo(this, 'SettingsScene'),
+      onClick: () => this.openSettings(),
     });
     this.buildProfileChip();
   }
@@ -76,8 +77,18 @@ export class MenuScene extends Phaser.Scene {
     this.chip = items;
   }
 
+  // The Settings popup (sound, music, difficulty) over the splash page.
+  openSettings() {
+    if (this.setup || this.profile || this.settingsDialog) return;
+    this.settingsDialog = new SettingsDialog(this, {
+      onClose: () => {
+        this.settingsDialog = null;
+      },
+    });
+  }
+
   openProfile() {
-    if (this.setup || this.profile) return;
+    if (this.setup || this.profile || this.settingsDialog) return;
     this.profile = new ProfileDialog(this, {
       name: profileStore.name(),
       onSave: (name) => {
@@ -119,7 +130,7 @@ export class MenuScene extends Phaser.Scene {
   //   'local':    you choose which colours play.
   //   'online':   you choose your colour, then the search for an online match starts (see OnlineScene).
   openSetup(mode) {
-    if (this.setup || this.profile) return;
+    if (this.setup || this.profile || this.settingsDialog) return;
     const settings = settingsStore.load();
     this.setup = new SetupDialog(this, {
       mode,

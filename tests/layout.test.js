@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
-  computeLayout, BOARD, MIN_TOUCH, MIN_TEXT, estimateTextWidth, applyViewport, layout, SETUP_TITLE, SETUP_PROMPTS,
+  computeLayout, BOARD, MIN_TOUCH, estimateTextWidth, applyViewport, layout, SETUP_TITLE, SETUP_PROMPTS,
   ONLINE_STACK_LABEL_CHARS, LOBBY_ACTION_LABELS, ONLINE_INFO_CHARS, avatarOuterSize, AVATAR_GAP_PX, PILL_MIN_H, PILL_MIN_W, gameAreaFor, WEB_MAX_HEIGHT, WEB_MAX_WIDTH, STATUS_CHARS, PROFILE_NAME_CHARS, finishLayout, resultsLayout, FINISH_NOTE_CHARS,
 } from '../src/config/layout.js';
-import { SETTING_ROWS } from '../src/config/settingsRows.js';
 
 // Real devices, CSS pixels: [name, width, height].
 const VIEWPORTS = [
@@ -33,7 +32,6 @@ const VIEWPORTS = [
 ];
 
 const rectOf = ({ x, y, w, h }) => ({ x1: x - w / 2, y1: y - h / 2, x2: x + w / 2, y2: y + h / 2 });
-const topLeft = ({ x, y, w, h }) => ({ x1: x, y1: y, x2: x + w, y2: y + h });
 const overlap = (a, b) => a.x1 < b.x2 - 0.5 && b.x1 < a.x2 - 0.5 && a.y1 < b.y2 - 0.5 && b.y1 < a.y2 - 0.5;
 const inside = (r, w, h) => r.x1 >= -0.5 && r.y1 >= -0.5 && r.x2 <= w + 0.5 && r.y2 <= h + 0.5;
 
@@ -353,40 +351,6 @@ describe.each(VIEWPORTS)('layout for %s', (_name, vw, vh) => {
     const m = l.menu;
     expect(real(m.buttonW), 'picture width').toBeGreaterThanOrEqual(MIN_TOUCH - 0.5);
     expect(real(m.tileH), 'picture height').toBeGreaterThanOrEqual(MIN_TOUCH - 0.5);
-  });
-
-  it('lays out every settings row inside the canvas, between the title and the footer, without overlap', () => {
-    const s = l.settings;
-    const rows = SETTING_ROWS.map((_, i) => topLeft(s.rowRect(i)));
-    const footer = rectOf({ x: l.width / 2, y: s.footerY, w: l.width - 60, h: s.footerH });
-    const title = rectOf({ x: l.width / 2, y: s.titleY, w: 300, h: s.titleFont * 1.2 });
-    rows.forEach((r, i) => {
-      expect(inside(r, l.width, l.height), `row ${i}`).toBe(true);
-      expect(overlap(r, footer), `row ${i} vs footer`).toBe(false);
-      expect(overlap(r, title), `row ${i} vs title`).toBe(false);
-      for (let j = i + 1; j < rows.length; j++) expect(overlap(r, rows[j]), `row ${i} vs ${j}`).toBe(false);
-    });
-    // Full touch size everywhere, except the "compact" fallback that only a very small screen may use.
-    if (s.compact) {
-      expect(l.scale, 'compact settings are only for tiny screens (a 320x480 phone is 0.44)').toBeLessThan(0.45);
-      expect(real(s.btnH)).toBeGreaterThanOrEqual(34);
-    } else {
-      expect(real(s.btnH)).toBeGreaterThanOrEqual(MIN_TOUCH - 0.5);
-    }
-    expect(real(s.footerH)).toBeGreaterThanOrEqual(MIN_TOUCH - 0.5);
-    expect(s.rowH).toBeGreaterThanOrEqual(s.btnH);
-  });
-
-  it('keeps settings text clear of the control button, at a readable size', () => {
-    const s = l.settings;
-    for (const row of SETTING_ROWS) {
-      expect(estimateTextWidth(row.label.length, s.labelFont), `label "${row.label}"`).toBeLessThanOrEqual(s.labelRoom + 0.5);
-      if (s.showDesc) {
-        expect(estimateTextWidth(row.desc.length, s.descFont), `desc "${row.desc}"`).toBeLessThanOrEqual(s.labelRoom + 0.5);
-      }
-    }
-    expect(real(s.labelFont)).toBeGreaterThanOrEqual(MIN_TEXT - slack);
-    if (s.showDesc) expect(real(s.descFont)).toBeGreaterThanOrEqual(MIN_TEXT - 0.5 - slack);
   });
 
   it('sizes the dialog to fit the canvas with touch-sized buttons', () => {

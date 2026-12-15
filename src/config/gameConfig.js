@@ -4,7 +4,6 @@ import { layout } from './layout.js';
 import { BootScene } from '../scenes/BootScene.js';
 import { MenuScene } from '../scenes/MenuScene.js';
 import { GameScene } from '../scenes/GameScene.js';
-import { SettingsScene } from '../scenes/SettingsScene.js';
 import { OnlineScene } from '../scenes/OnlineScene.js';
 
 // Built after the layout has been computed for the current screen (see main.js).
@@ -18,5 +17,5 @@ export const createGameConfig = () => ({
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,
   },
-  scene: [BootScene, MenuScene, SettingsScene, OnlineScene, GameScene],
+  scene: [BootScene, MenuScene, OnlineScene, GameScene],
 });
