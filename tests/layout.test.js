@@ -184,7 +184,8 @@ describe.each(VIEWPORTS)('layout for %s', (_name, vw, vh) => {
     expect(overlap(chip, rectOf({ x: m.settingsX, y: m.settingsY, w: m.settingsW, h: m.settingsH })), 'overlaps the settings button').toBe(false);
     expect(overlap(chip, rectOf({ x: l.width / 2, y: m.titleY, w: m.titleFont * 4 * 0.85, h: m.titleFont * 1.2 })), 'overlaps the title').toBe(false);
     expect(real(c.h), 'tap height').toBeGreaterThanOrEqual(MIN_TOUCH - 0.5);
-    expect(estimateTextWidth(PROFILE_NAME_CHARS, c.font), 'a 16 character name fits the chip').toBeLessThanOrEqual(c.w - c.avatar - c.pad * 3 + 0.5);
+    expect(c.w, 'room for the name').toBeGreaterThanOrEqual(c.avatar);
+    expect(c.h, 'the avatar and the name under it').toBeGreaterThanOrEqual(c.avatar + c.font - 0.5);
     expect(real(c.font), 'name size on screen').toBeGreaterThanOrEqual(10 - slack);
   });
 

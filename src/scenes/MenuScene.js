@@ -62,16 +62,19 @@ export class MenuScene extends Phaser.Scene {
     this.chip?.forEach((item) => item.destroy());
     const c = layout.menu.profile;
     const name = profileStore.name();
-    const left = c.x - c.w / 2;
+    const top = c.y - c.h / 2;
     const items = [];
-    const bg = this.add.graphics();
-    bg.fillStyle(UI.panel, 0.95).fillRoundedRect(left, c.y - c.h / 2, c.w, c.h, c.h / 2);
-    bg.lineStyle(2, UI.border, 1).strokeRoundedRect(left, c.y - c.h / 2, c.w, c.h, c.h / 2);
-    items.push(bg);
+    // No panel behind them: the picture (with its gold ring) at the top and the name centred under it. The pair sits in the corner,
+    // as wide as the wider of the two.
+    const label = addText(this, 0, top + c.avatar + c.gap + (c.font * 1.2) / 2, name, { fontSize: `${c.font}px`, color: '#ffffff' }).setOrigin(0.5);
+    if (label.width > c.w) label.setScale(c.w / label.width); // a long name shrinks to the room it has
+    const width = Math.max(c.avatar, label.displayWidth);
+    const cx = c.x - c.w / 2 + width / 2;
+    label.setX(cx);
     const key = avatarForName(name);
-    if (key && this.textures.exists(key)) items.push(new Avatar(this, left + c.pad + c.avatar / 2, c.y, { textureKey: key, size: c.avatar - 8, color: UI.accent }).setTurn(true));
-    items.push(addText(this, left + c.pad * 2 + c.avatar, c.y, name, { fontSize: `${c.font}px`, color: '#ffffff' }).setOrigin(0, 0.5));
-    const hit = this.add.rectangle(c.x, c.y, c.w, c.h, 0x000000, 0).setInteractive({ useHandCursor: true });
+    if (key && this.textures.exists(key)) items.push(new Avatar(this, cx, top + c.avatar / 2, { textureKey: key, size: c.avatar - 8, color: UI.accent }).setTurn(true));
+    items.push(label);
+    const hit = this.add.rectangle(cx, c.y, width, c.h, 0x000000, 0).setInteractive({ useHandCursor: true });
     hit.on('pointerdown', () => this.openProfile());
     items.push(hit);
     this.chip = items;

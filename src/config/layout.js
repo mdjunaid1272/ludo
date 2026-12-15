@@ -66,10 +66,10 @@ const MENU_TILE_ASPECT = 0.971; // height / width of the picture on each splash 
 // and shrink (never below a touchable size) when there is not.
 function menuLayout({ landscape, width, height, ui }) {
   const corner = settingsCorner({ ui, width });
-  const profile = profileChip({ ui, corner });
   const head = landscape
     ? { titleY: 78, titleFont: 80, subtitleY: 140, subtitleFont: 24 }
     : { titleY: Math.round(height * 0.2), titleFont: 120, subtitleY: Math.round(height * 0.2) + 95, subtitleFont: 26 };
+  const profile = profileChip({ ui, corner, head: { ...head, width } });
   const cols = landscape ? 4 : 2;
   const rows = MENU_BUTTONS / cols;
   const colGap = 24;
@@ -105,18 +105,25 @@ function settingsCorner({ ui, width }) {
   return { settingsX: width - margin - tileW / 2, settingsY: margin + tileH / 2, settingsW: tileW, settingsH: tileH };
 }
 
-// The profile chip in the top left corner of the splash page: the player's avatar and name. x / y are its centre.
+// The profile chip in the top left corner of the splash page: the player's avatar with their name under it, on no panel. x / y are the
+// centre of the whole chip (the area that opens the profile popup); the avatar is at its top, the name under it, both centred.
 export const PROFILE_NAME_CHARS = 16; // the longest name (NAME_MAX in game/playerName.js)
-function profileChip({ ui, corner }) {
+function profileChip({ ui, corner, head }) {
   const margin = 20;
-  const h = ui(56, MIN_TOUCH);
-  const w = Math.min(380, corner.settingsX - corner.settingsW / 2 - margin * 2);
-  const pad = 8;
-  const avatar = h - pad * 2;
-  const font = Math.min(ui(22, 12), (w - avatar - pad * 3) / estimateTextWidth(PROFILE_NAME_CHARS, 1));
-  return { x: margin + w / 2, y: margin + corner.settingsH / 2, w, h, pad, avatar, font };
+  const gap = 6;
+  const font = ui(20, 11); // readable; a name too wide for `w` is shrunk to fit by the screen that draws it
+  const titleTop = head.titleY - head.titleFont * 0.6;
+  // The avatar: its wanted size, smaller (never below a touchable size) if that keeps the chip above the title.
+  const wanted = ui(64, MIN_TOUCH);
+  const avatar = Math.max(ui(0, MIN_TOUCH), Math.min(wanted, titleTop - 6 - margin - gap - font * 1.2));
+  const h = avatar + gap + font * 1.2;
+  // w is the most room the name may take (the tap area is as wide as the name actually is). It stops before the settings button and,
+  // where the chip still reaches down beside the title, before the title.
+  let w = Math.min(300, corner.settingsX - corner.settingsW / 2 - margin * 2);
+  const titleLeft = head.width / 2 - (head.titleFont * 4 * 0.85) / 2;
+  if (margin + h > titleTop) w = Math.min(w, titleLeft - margin - 6);
+  return { x: margin + w / 2, y: margin + h / 2, w, h, gap, avatar, font };
 }
-
 // The popup shown when a player gets all tokens home but others play on: the position, the avatar, the name and a
 // Continue button. On a short screen the avatar shrinks (or goes). `l` is a layout object (the current one by default).
 export const FINISH_NOTE_CHARS = 'FINISHED 1ST!'.length;
