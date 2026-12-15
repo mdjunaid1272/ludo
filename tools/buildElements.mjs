@@ -3,6 +3,7 @@ import { BOARD_MARGIN_CELLS, BOARD_YARDS } from '../src/config/boardPicture.js';
 import { HOME_LANE_CELLS, PLAYER_IDS, START_INDEX, TRACK_CELLS } from '../src/game/path.js';
 import { POPUPS, POPUP_MADE_WIDTH } from '../src/config/setupPopup.js';
 import { PICK_BOARDS, PICK_BOARD_MADE_WIDTH } from '../src/config/pickBoard.js';
+import { LEAVE_BOARD, LEAVE_BOARD_MADE_WIDTH } from '../src/config/leaveBoard.js';
 import { MISSING_DIE_PIP, SETTINGS_BOARD, SETTINGS_BOARD_MADE_WIDTH } from '../src/config/settingsBoard.js';
 import { decodePng, downscale, encodePng } from './png.mjs';
 
@@ -182,6 +183,14 @@ function buildSettingsBoard() {
   write(name, downscale({ width: w, height: h, pixels: crop }, SETTINGS_BOARD_MADE_WIDTH / w));
 }
 
+function buildLeaveBoard() {
+  const { source, name, crop: { x, y, w, h } } = LEAVE_BOARD;
+  const src = read(source);
+  const crop = Buffer.alloc(w * h * 4);
+  for (let row = 0; row < h; row++) src.pixels.copy(crop, row * w * 4, ((y + row) * src.width + x) * 4, ((y + row) * src.width + x + w) * 4);
+  write(name, downscale({ width: w, height: h, pixels: crop }, LEAVE_BOARD_MADE_WIDTH / w));
+}
+
 // The colour steps' boards of img/UI boards, cut and scaled, Player vs Computer's without the digit of "2 players" (see pickBoard.js).
 function buildPickBoards() {
   for (const board of Object.values(PICK_BOARDS)) buildPickBoard(board);
@@ -263,6 +272,7 @@ for (const [colour, sheet] of Object.entries(SHEETS)) buildBoard(colour, sheet);
 buildStrips();
 buildSetupPopups();
 buildSettingsBoard();
+buildLeaveBoard();
 buildPickBoards();
 buildDice();
 for (const [colour, file] of Object.entries(TOKENS)) buildToken(colour, file);

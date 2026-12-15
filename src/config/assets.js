@@ -19,6 +19,7 @@ import boardBlueUrl from '../../img/elements/board-blue.png';
 import boardGreenUrl from '../../img/elements/board-green.png';
 import boardRedUrl from '../../img/elements/board-red.png';
 import boardYellowUrl from '../../img/elements/board-yellow.png';
+import leaveBoardUrl from '../../img/elements/leave-board.png';
 import pickBoardLocalUrl from '../../img/elements/pick-board-local.png';
 import pickBoardUrl from '../../img/elements/pick-board.png';
 import settingsBoardUrl from '../../img/elements/settings-board.png';
@@ -86,6 +87,7 @@ export const DICE_SHEET = { key: 'dice-faces', url: diceUrl, frameWidth: 128, fr
 // The "how many players?" popups, by game mode (src/config/setupPopup.js).
 export const SETUP_POPUP_IMAGES = { computer: 'setup-popup', local: 'setup-popup-local' };
 export const SETTINGS_BOARD_IMAGE = 'settings-board'; // the Settings popup (src/config/settingsBoard.js)
+export const LEAVE_BOARD_IMAGE = 'leave-board'; // the "Leave game?" question (src/config/leaveBoard.js)
 export const PICK_BOARD_IMAGES = { computer: 'pick-board', local: 'pick-board-local' }; // the colour steps (src/config/pickBoard.js)
 export const tokenImageKey = (colorId) => `token-${colorId}`;
 export const ELEMENT_IMAGES = [
@@ -93,6 +95,7 @@ export const ELEMENT_IMAGES = [
   { key: SETUP_POPUP_IMAGES.computer, url: setupPopupUrl },
   { key: SETUP_POPUP_IMAGES.local, url: setupPopupLocalUrl },
   { key: SETTINGS_BOARD_IMAGE, url: settingsBoardUrl },
+  { key: LEAVE_BOARD_IMAGE, url: leaveBoardUrl },
   { key: PICK_BOARD_IMAGES.computer, url: pickBoardUrl },
   { key: PICK_BOARD_IMAGES.local, url: pickBoardLocalUrl },
   { key: BOARD_TOP_IMAGE, url: boardTopUrl },

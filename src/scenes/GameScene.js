@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { drawBoard } from '../board/drawBoard.js';
 import { drawSafeCells } from '../board/drawSafeCells.js';
 import { setBoardRotation, turnsToBottomLeft } from '../board/geometry.js';
-import { AVATAR_KEYS, BOARD_IMAGES, BOARD_URLS } from '../config/assets.js';
+import { AVATAR_KEYS, BOARD_IMAGES, BOARD_URLS, LEAVE_BOARD_IMAGE } from '../config/assets.js';
 import { makePalette } from '../config/palette.js';
 import { profileStore } from '../config/profileStore.js';
 import { settingsStore } from '../config/settingsStore.js';
@@ -19,6 +19,7 @@ import { onlineSession } from '../online/session.js';
 import { Animator } from '../systems/Animator.js';
 import { fadeIn, goTo } from '../systems/transitions.js';
 import { addBackground } from '../ui/background.js';
+import { LeaveDialog } from '../ui/LeaveDialog.js';
 import { Modal } from '../ui/Modal.js';
 import { ReactionPanel } from '../ui/ReactionPanel.js';
 import { Toast } from '../ui/Toast.js';
@@ -326,6 +327,12 @@ export class GameScene extends Phaser.Scene {
       this.modal?.close();
       this.modal = null;
     };
+    // The picture has its own words (Leave game? / The current game will be lost.), so it is used when it is loaded;
+    // otherwise the question is drawn with the title, message and button labels given here.
+    if (this.textures?.exists?.(LEAVE_BOARD_IMAGE)) {
+      this.modal = new LeaveDialog(this, { onKeep: close, onLeave: () => { close(); action(); } });
+      return;
+    }
     this.modal = new Modal(this, {
       title,
       message,
