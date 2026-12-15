@@ -43,4 +43,12 @@ export const PICK_BOARDS = {
     body: 1468,
     middle: 813,
   }),
+  // Play Online's board says "Play Online / Pick your colour": nothing to write on it, the four colours go in the middle.
+  online: pickBoard({
+    source: 'Play Online Color Game Board.png', // 1568 x 1003
+    name: 'pick-board-online.png',
+    crop: { x: 90, y: 0, w: 1388, h: 972 },
+    body: 1372,
+    middle: 783,
+  }),
 };

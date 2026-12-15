@@ -4,8 +4,8 @@ import { PICK_BOARDS, PICK_BOARD_MADE_WIDTH } from '../src/config/pickBoard.js';
 import { decodePng } from '../tools/png.mjs';
 
 describe('the colour step boards', () => {
-  it('exist for Player vs Computer and Local Multiplayer (Play Online has no board)', () => {
-    expect(Object.keys(PICK_BOARDS)).toEqual(['computer', 'local']);
+  it('exist for every game mode with a colour step', () => {
+    expect(Object.keys(PICK_BOARDS)).toEqual(['computer', 'local', 'online']);
   });
 
   for (const [mode, board] of Object.entries(PICK_BOARDS)) {

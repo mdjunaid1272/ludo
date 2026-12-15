@@ -151,13 +151,13 @@ export class SetupDialog {
     const left = s.cx - width / 2;
     const board = this.add(this.content, scene.add.image(s.cx, top, PICK_BOARD_IMAGES[this.mode]).setOrigin(0.5, 0).setDisplaySize(width, height));
     const { digit, row, status } = picture;
-    let note;
+    let note = null; // the number of players (Player vs Computer) or the count chosen (Local); Play Online has none
     if (local) {
       note = addText(scene, left + status.x * k, top + status.y * k, `${this.picked.length} of ${this.count} chosen`, { fontSize: `${s.promptFont}px`, color: '#ffffff' }).setOrigin(0.5);
-    } else {
+    } else if (digit) {
       note = addText(scene, left + digit.x * k, top + digit.y * k, String(this.count), { fontSize: `${Math.round(digit.h * k * 1.35)}px`, color: '#ffffff' }).setOrigin(0.5);
     }
-    this.add(this.content, note);
+    if (note) this.add(this.content, note);
     const buttonGap = 10;
     const colorW = Math.min(s.colorW, (row.w * k - buttonGap * 3) / PLAYERS.length);
     const rowStart = this.content.length;
@@ -180,7 +180,7 @@ export class SetupDialog {
     const footer = this.content.slice(rowStart + buttons.length);
     // The board rises into place, then the number (or count) and the four colours pop in one after the other, and the footer arrives last.
     slideIn(scene, [board], { dy: 40, duration: 300 });
-    growIn(scene, [note], { delay: 220, duration: 300 });
+    if (note) growIn(scene, [note], { delay: 220, duration: 300 });
     growIn(scene, buttons, { delay: 280, stagger: 90 });
     slideIn(scene, footer, { dy: 30, delay: 450, duration: 280 });
   }
