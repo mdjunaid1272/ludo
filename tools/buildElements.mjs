@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { BOARD_MARGIN_CELLS, BOARD_YARDS } from '../src/config/boardPicture.js';
 import { HOME_LANE_CELLS, PLAYER_IDS, START_INDEX, TRACK_CELLS } from '../src/game/path.js';
 import { POPUPS, POPUP_MADE_WIDTH } from '../src/config/setupPopup.js';
-import { PICK_BOARD, PICK_BOARD_MADE_WIDTH } from '../src/config/pickBoard.js';
+import { PICK_BOARDS, PICK_BOARD_MADE_WIDTH } from '../src/config/pickBoard.js';
 import { MISSING_DIE_PIP, SETTINGS_BOARD, SETTINGS_BOARD_MADE_WIDTH } from '../src/config/settingsBoard.js';
 import { decodePng, downscale, encodePng } from './png.mjs';
 
@@ -18,8 +18,8 @@ import { decodePng, downscale, encodePng } from './png.mjs';
 //   setup-popup.png, setup-popup-local.png   the "How many players?" popups of Player vs Computer and Local Multiplayer from img/UI boards,
 //                    cut to a fixed rectangle and scaled (src/config/setupPopup.js)
 //   settings-board.png   the Settings screen's board from img/UI boards, cut and scaled (src/config/settingsBoard.js), with the right die's missing fifth spot painted in
-//   pick-board.png   the colour step's board of Player vs Computer from img/UI boards, cut and scaled, without the digit of "2 players"
-//                    (src/config/pickBoard.js)
+//   pick-board.png, pick-board-local.png   the colour step's boards of Player vs Computer and Local Multiplayer from img/UI boards, cut and
+//                    scaled; Player vs Computer's without the digit of "2 players" (src/config/pickBoard.js)
 //   dice.png         the six faces of the die from dice-sheet.png, in a sheet of 3 x 2 cells of 128 px (faces 1 2 3 on the top row, 4 5 6 below),
 //                    each cropped to the die and made the same size, centred in its cell
 //   ../tokens/token-<colour>.png   the four pieces (from Red, Yellow, Blue, Green in img/tokens), cropped to the piece and made small, keeping their shape
@@ -182,11 +182,14 @@ function buildSettingsBoard() {
   write(name, downscale({ width: w, height: h, pixels: crop }, SETTINGS_BOARD_MADE_WIDTH / w));
 }
 
-// The colour step of Player vs Computer: the board of img/UI boards, cut and scaled, without the digit of "2 players" (see pickBoard.js).
-function buildPickBoard() {
-  const { source, name, crop: { x, y, w, h }, digitBox } = PICK_BOARD;
+// The colour steps' boards of img/UI boards, cut and scaled, Player vs Computer's without the digit of "2 players" (see pickBoard.js).
+function buildPickBoards() {
+  for (const board of Object.values(PICK_BOARDS)) buildPickBoard(board);
+}
+
+function buildPickBoard({ source, name, crop: { x, y, w, h }, digitBox }) {
   const src = read(source);
-  for (let row = digitBox.y0; row <= digitBox.y1; row++) {
+  for (let row = digitBox?.y0 ?? 0; digitBox && row <= digitBox.y1; row++) {
     const from = (row * src.width + digitBox.x0 - 4) * 4; // the ribbon, just left of the digit
     for (let col = digitBox.x0; col <= digitBox.x1; col++) src.pixels.copy(src.pixels, (row * src.width + col) * 4, from, from + 4);
   }
@@ -260,7 +263,7 @@ for (const [colour, sheet] of Object.entries(SHEETS)) buildBoard(colour, sheet);
 buildStrips();
 buildSetupPopups();
 buildSettingsBoard();
-buildPickBoard();
+buildPickBoards();
 buildDice();
 for (const [colour, file] of Object.entries(TOKENS)) buildToken(colour, file);
 const bg = read('bg2.png');

@@ -1,7 +1,7 @@
-import { PICK_BOARD_IMAGE, SETUP_POPUP_IMAGES } from '../config/assets.js';
+import { PICK_BOARD_IMAGES, SETUP_POPUP_IMAGES } from '../config/assets.js';
 import { PLAYERS } from '../config/constants.js';
 import { layout } from '../config/layout.js';
-import { PICK_BOARD, PICK_BOARD_MADE_WIDTH } from '../config/pickBoard.js';
+import { PICK_BOARDS, PICK_BOARD_MADE_WIDTH } from '../config/pickBoard.js';
 import { POPUPS, POPUP_MADE_WIDTH } from '../config/setupPopup.js';
 import { PLAYER_COUNTS, isValidColorSet, playersFor } from '../game/settings.js';
 import { PLAY_ONLINE_SIZE } from '../online/protocol.js';
@@ -23,8 +23,8 @@ export const SETUP_TITLES = { computer: 'Player vs Computer', local: 'Local Mult
 //                          (with 4 players every colour plays, so the game starts straight away)
 //        mode 'online'   - "pick your colour": the only step; tapping one starts the search for a match
 // The first step of Player vs Computer and of Local Multiplayer is a picture (img/UI boards) with the title, the question and the
-// three buttons in it; invisible tap areas lie over its buttons. The colour step of Player vs Computer is a picture too (the title and the line
-// above the buttons are in it, the game adds the number of players and the four colour buttons). Everything else uses the drawn panel.
+// three buttons in it; invisible tap areas lie over its buttons. The colour steps of Player vs Computer and of Local Multiplayer are pictures too (the title and the line
+// above the buttons are in them; the game adds the four colour buttons and, in Player vs Computer, the number of players). Everything else uses the drawn panel.
 // Cancel (step 1) / Back (step 2) and the Escape key step backwards. The previous choices are pre-selected
 // or outlined in gold. `onStart({ count, colors })` is called when the game should begin; `onCancel()` when
 // the popup is dismissed.
@@ -68,7 +68,7 @@ export class SetupDialog {
   }
 
   // Rebuilds the prompt, the row of choices and the footer buttons for a step.
-  showStep(step) {
+  showStep(step, { animate = true } = {}) {
     this.step = step;
     for (const item of this.content) item.destroy();
     this.content = [];
@@ -76,14 +76,14 @@ export class SetupDialog {
 
     const exists = (key) => Boolean(this.scene.textures?.exists?.(key));
     const pictured = step === 1 && Boolean(POPUPS[this.mode]) && exists(SETUP_POPUP_IMAGES[this.mode]);
-    const picturedColours = step === 2 && this.mode === 'computer' && exists(PICK_BOARD_IMAGE);
+    const picturedColours = step === 2 && Boolean(PICK_BOARDS[this.mode]) && exists(PICK_BOARD_IMAGES[this.mode]);
     for (const object of this.plain) object.setVisible(!pictured && !picturedColours);
     if (pictured) {
       this.buildPicturedStep1();
       return;
     }
     if (picturedColours) {
-      this.buildPicturedColours();
+      this.buildPicturedColours({ animate });
       return;
     }
 
@@ -135,38 +135,54 @@ export class SetupDialog {
     this.buildFooter(top + height + gap + s.backH / 2);
   }
 
-  // The colour step of Player vs Computer: the picture, the number of players written into its line, a row of colour buttons in its empty
-  // middle, and Back under it.
-  buildPicturedColours() {
+  // The colour step of Player vs Computer / Local Multiplayer: the picture and a row of colour buttons in its empty middle, with Back (and
+  // Start, in Local Multiplayer) under it. Player vs Computer has the number of players written into the picture's line; Local Multiplayer
+  // has a line under the buttons saying how many colours are chosen. Tapping a colour there rebuilds the step, without the animation.
+  buildPicturedColours({ animate = true } = {}) {
+    const picture = PICK_BOARDS[this.mode];
+    const local = this.mode === 'local';
     const { scene } = this;
     const s = layout.setup;
     const gap = 16;
-    const k = Math.min(s.w / PICK_BOARD.bodyWidth, (layout.height - 40 - s.backH - gap) / PICK_BOARD.height);
+    const k = Math.min(s.w / picture.bodyWidth, (layout.height - 40 - s.backH - gap) / picture.height);
     const width = PICK_BOARD_MADE_WIDTH * k;
-    const height = PICK_BOARD.height * k;
+    const height = picture.height * k;
     const top = (layout.height - (height + gap + s.backH)) / 2;
     const left = s.cx - width / 2;
-    const board = this.add(this.content, scene.add.image(s.cx, top, PICK_BOARD_IMAGE).setOrigin(0.5, 0).setDisplaySize(width, height));
-    const { digit, row } = PICK_BOARD;
-    const number = this.add(this.content, addText(scene, left + digit.x * k, top + digit.y * k, String(this.count), { fontSize: `${Math.round(digit.h * k * 1.35)}px`, color: '#ffffff' }).setOrigin(0.5));
+    const board = this.add(this.content, scene.add.image(s.cx, top, PICK_BOARD_IMAGES[this.mode]).setOrigin(0.5, 0).setDisplaySize(width, height));
+    const { digit, row, status } = picture;
+    let note;
+    if (local) {
+      note = addText(scene, left + status.x * k, top + status.y * k, `${this.picked.length} of ${this.count} chosen`, { fontSize: `${s.promptFont}px`, color: '#ffffff' }).setOrigin(0.5);
+    } else {
+      note = addText(scene, left + digit.x * k, top + digit.y * k, String(this.count), { fontSize: `${Math.round(digit.h * k * 1.35)}px`, color: '#ffffff' }).setOrigin(0.5);
+    }
+    this.add(this.content, note);
     const buttonGap = 10;
     const colorW = Math.min(s.colorW, (row.w * k - buttonGap * 3) / PLAYERS.length);
     const rowStart = this.content.length;
     this.colourRow(
-      (p) => ({
-        outlineColor: p.id === this.lastColor ? UI.accent : 0xffffff,
-        onClick: () => this.start([p.id]),
-      }),
+      local
+        ? (p) => ({
+          outlineColor: this.picked.includes(p.id) ? UI.accent : 0xffffff,
+          alpha: this.picked.includes(p.id) ? 1 : 0.4,
+          onClick: () => this.toggle(p.id),
+        })
+        : (p) => ({
+          outlineColor: p.id === this.lastColor ? UI.accent : 0xffffff,
+          onClick: () => this.start([p.id]),
+        }),
       { cx: left + row.x * k, y: top + row.y * k, colorW, gap: buttonGap },
     );
     const buttons = this.content.slice(rowStart);
     this.buildFooter(top + height + gap + s.backH / 2);
-    const back = this.content[this.content.length - 1];
-    // The board rises into place, then the number and the four colours pop in one after the other, and Back arrives last.
+    if (!animate) return;
+    const footer = this.content.slice(rowStart + buttons.length);
+    // The board rises into place, then the number (or count) and the four colours pop in one after the other, and the footer arrives last.
     slideIn(scene, [board], { dy: 40, duration: 300 });
-    growIn(scene, [number], { delay: 220, duration: 300 });
+    growIn(scene, [note], { delay: 220, duration: 300 });
     growIn(scene, buttons, { delay: 280, stagger: 90 });
-    slideIn(scene, [back], { dy: 30, delay: 450, duration: 280 });
+    slideIn(scene, footer, { dy: 30, delay: 450, duration: 280 });
   }
 
   buildCountRow() {
@@ -245,7 +261,7 @@ export class SetupDialog {
   toggle(id) {
     if (this.picked.includes(id)) this.picked = this.picked.filter((c) => c !== id);
     else this.picked = [...this.picked, id].slice(-this.count);
-    this.showStep(2);
+    this.showStep(2, { animate: false });
   }
 
   buildFooter(y = layout.setup.backY) {
