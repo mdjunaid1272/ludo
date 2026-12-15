@@ -11,6 +11,7 @@ import { growIn, popupIn, popupOut, slideIn } from '../systems/transitions.js';
 import { UI } from './theme.js';
 
 const DEPTH = 1000;
+const LEAVE_MS = 200; // how long a step takes to drop away before the one before it comes back
 
 export const SETUP_TITLES = { computer: 'Player vs Computer', local: 'Local Multiplayer', online: 'Play Online' };
 
@@ -269,10 +270,24 @@ export class SetupDialog {
   }
 
   // Back from the colour step to the player count, or out of the popup from the first step.
+  // The colour step drops away, then the player count rises into its place.
   back() {
-    if (this.closed) return;
+    if (this.closed || this.leaving) return;
     if (this.step === 2 && this.mode !== 'online') {
-      this.showStep(1);
+      const { scene } = this;
+      if (!scene.time?.delayedCall || !scene.tweens?.add) {
+        this.showStep(1);
+        return;
+      }
+      this.leaving = true; // taps and Escape are ignored until the count step is there
+      popupOut(scene, this.content, { cover: false });
+      this.content = [];
+      scene.time.delayedCall(LEAVE_MS, () => {
+        this.leaving = false;
+        if (this.closed) return;
+        this.showStep(1);
+        slideIn(scene, this.content, { dy: 40, duration: 260 });
+      });
       return;
     }
     this.close();
