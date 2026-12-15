@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import { BOARD_MARGIN_CELLS, BOARD_YARDS } from '../src/config/boardPicture.js';
 import { HOME_LANE_CELLS, PLAYER_IDS, START_INDEX, TRACK_CELLS } from '../src/game/path.js';
 import { POPUPS, POPUP_MADE_WIDTH } from '../src/config/setupPopup.js';
-import { SETTINGS_BOARD, SETTINGS_BOARD_MADE_WIDTH } from '../src/config/settingsBoard.js';
+import { MISSING_DIE_PIP, SETTINGS_BOARD, SETTINGS_BOARD_MADE_WIDTH } from '../src/config/settingsBoard.js';
 import { decodePng, downscale, encodePng } from './png.mjs';
 
 // Prepares the pictures in img/elements for the game (npm run build:elements). The originals stay as they are; the game loads
@@ -16,7 +16,7 @@ import { decodePng, downscale, encodePng } from './png.mjs';
 //                    warped), as wide as board.png; the edge next to the board fades out, over the margin, into board.png
 //   setup-popup.png, setup-popup-local.png   the "How many players?" popups of Player vs Computer and Local Multiplayer from img/UI boards,
 //                    cut to a fixed rectangle and scaled (src/config/setupPopup.js)
-//   settings-board.png   the Settings screen's board from img/UI boards, cut and scaled (src/config/settingsBoard.js)
+//   settings-board.png   the Settings screen's board from img/UI boards, cut and scaled (src/config/settingsBoard.js), with the right die's missing fifth spot painted in
 //   dice.png         the six faces of the die from dice-sheet.png, in a sheet of 3 x 2 cells of 128 px (faces 1 2 3 on the top row, 4 5 6 below),
 //                    each cropped to the die and made the same size, centred in its cell
 //   ../tokens/token-<colour>.png   the four pieces (from Red, Yellow, Blue, Green in img/tokens), cropped to the piece and made small, keeping their shape
@@ -155,9 +155,25 @@ function buildSetupPopups() {
   }
 }
 
+// Paints the fifth spot on the right die of the Settings board (see MISSING_DIE_PIP), as an anti-aliased disc. Nothing is painted if the
+// place is not the die's light face (the artwork was replaced by one that has the spot, or the die moved).
+function paintMissingDiePip({ width, pixels }) {
+  const { x: cx, y: cy, radius, color } = MISSING_DIE_PIP;
+  const centre = (Math.round(cy) * width + Math.round(cx)) * 4;
+  if (pixels[centre] < 180 || pixels[centre + 1] < 170 || pixels[centre + 2] < 170) return;
+  for (let y = Math.floor(cy - radius - 1); y <= Math.ceil(cy + radius + 1); y++) {
+    for (let x = Math.floor(cx - radius - 1); x <= Math.ceil(cx + radius + 1); x++) {
+      const cover = Math.max(0, Math.min(1, radius + 0.5 - Math.hypot(x + 0.5 - cx, y + 0.5 - cy)));
+      const i = (y * width + x) * 4;
+      for (let c = 0; c < 3; c++) pixels[i + c] = Math.round(pixels[i + c] * (1 - cover) + color[c] * cover);
+    }
+  }
+}
+
 function buildSettingsBoard() {
   const { source, name, crop: { x, y, w, h } } = SETTINGS_BOARD;
   const src = read(source);
+  paintMissingDiePip(src);
   const crop = Buffer.alloc(w * h * 4);
   for (let row = 0; row < h; row++) src.pixels.copy(crop, row * w * 4, ((y + row) * src.width + x) * 4, ((y + row) * src.width + x + w) * 4);
   write(name, downscale({ width: w, height: h, pixels: crop }, SETTINGS_BOARD_MADE_WIDTH / w));

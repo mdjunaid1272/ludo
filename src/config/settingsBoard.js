@@ -9,6 +9,10 @@ const SCALE = SETTINGS_BOARD_MADE_WIDTH / CROP.w;
 // A control's rectangle in the original picture, as { x, y } centre and { w, h }, turned into made-picture pixels from its top left corner.
 const control = (x, y, w, h) => ({ x: (x - CROP.x) * SCALE, y: (y - CROP.y) * SCALE, w: w * SCALE, h: h * SCALE });
 
+// The right die of the artwork has four spots, the left one has five: the spot at the corner opposite its top one is missing. The picture
+// builder paints it (in the original's pixels: centre, radius and colour, like the die's other spots), unless that place is no longer blank.
+export const MISSING_DIE_PIP = { x: 794.4, y: 117, radius: 9.6, color: [5, 2, 2] };
+
 export const SETTINGS_BOARD = {
   source: '../UI boards/Colorful Cartoon Settings Panel.png', // from img/elements
   name: 'settings-board.png', // the made file, in img/elements
