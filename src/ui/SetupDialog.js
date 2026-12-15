@@ -7,7 +7,7 @@ import { PLAYER_COUNTS, isValidColorSet, playersFor } from '../game/settings.js'
 import { PLAY_ONLINE_SIZE } from '../online/protocol.js';
 import { Button } from '../objects/Button.js';
 import { addText } from './SpriteText.js';
-import { popupIn, popupOut } from '../systems/transitions.js';
+import { growIn, popupIn, popupOut, slideIn } from '../systems/transitions.js';
 import { UI } from './theme.js';
 
 const DEPTH = 1000;
@@ -145,11 +145,12 @@ export class SetupDialog {
     const height = PICK_BOARD.height * k;
     const top = (layout.height - (height + gap + s.backH)) / 2;
     const left = s.cx - width / 2;
-    this.add(this.content, scene.add.image(s.cx, top, PICK_BOARD_IMAGE).setOrigin(0.5, 0).setDisplaySize(width, height));
+    const board = this.add(this.content, scene.add.image(s.cx, top, PICK_BOARD_IMAGE).setOrigin(0.5, 0).setDisplaySize(width, height));
     const { digit, row } = PICK_BOARD;
-    this.add(this.content, addText(scene, left + digit.x * k, top + digit.y * k, String(this.count), { fontSize: `${Math.round(digit.h * k * 1.35)}px`, color: '#ffffff' }).setOrigin(0.5));
+    const number = this.add(this.content, addText(scene, left + digit.x * k, top + digit.y * k, String(this.count), { fontSize: `${Math.round(digit.h * k * 1.35)}px`, color: '#ffffff' }).setOrigin(0.5));
     const buttonGap = 10;
     const colorW = Math.min(s.colorW, (row.w * k - buttonGap * 3) / PLAYERS.length);
+    const rowStart = this.content.length;
     this.colourRow(
       (p) => ({
         outlineColor: p.id === this.lastColor ? UI.accent : 0xffffff,
@@ -157,7 +158,14 @@ export class SetupDialog {
       }),
       { cx: left + row.x * k, y: top + row.y * k, colorW, gap: buttonGap },
     );
+    const buttons = this.content.slice(rowStart);
     this.buildFooter(top + height + gap + s.backH / 2);
+    const back = this.content[this.content.length - 1];
+    // The board rises into place, then the number and the four colours pop in one after the other, and Back arrives last.
+    slideIn(scene, [board], { dy: 40, duration: 300 });
+    growIn(scene, [number], { delay: 220, duration: 300 });
+    growIn(scene, buttons, { delay: 280, stagger: 90 });
+    slideIn(scene, [back], { dy: 30, delay: 450, duration: 280 });
   }
 
   buildCountRow() {
