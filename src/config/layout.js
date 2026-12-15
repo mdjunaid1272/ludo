@@ -436,14 +436,15 @@ function portraitResult({ width, height, scale, boardY, s, rows }) {
   // height screen), the name shrinks to the room there is, and if even that is too little it goes above the avatar instead.
   const nameAt = (right, below) => {
     const y = below ? rows.yDiceBelow : rows.yDiceAbove;
-    const x = right ? width - PAD : PAD;
+    const x = right ? width - PAD - outer / 2 : PAD + outer / 2; // the middle of the avatar: the name is centred under (or over) it
+    const edges = { minX: PAD, maxX: width - PAD }; // ...and kept on the screen
     const minName = 9 / scale; // 9 real pixels is the smallest name that can still be read
     const fit = (room) => Math.min(nameFont, (room - 2) / 1.3);
     const roomUnder = below ? height - (y + outer / 2 + 2) : boardY - (y + outer / 2 + 2);
-    if (fit(roomUnder) >= minName) return { x, originX: right ? 1 : 0, font: fit(roomUnder), y: y + outer / 2 + 2 + fit(roomUnder) * 0.65 + 1 };
+    if (fit(roomUnder) >= minName) return { x, originX: 0.5, ...edges, font: fit(roomUnder), y: y + outer / 2 + 2 + fit(roomUnder) * 0.65 + 1 };
     if (!below) {
       const roomAbove = y - outer / 2 - 2 - (rows.y1 + s.pillH / 2);
-      if (fit(roomAbove) >= minName) return { x, originX: right ? 1 : 0, font: fit(roomAbove), y: y - outer / 2 - 2 - fit(roomAbove) * 0.65 - 1 };
+      if (fit(roomAbove) >= minName) return { x, originX: 0.5, ...edges, font: fit(roomAbove), y: y - outer / 2 - 2 - fit(roomAbove) * 0.65 - 1 };
     }
     return null;
   };
@@ -558,7 +559,7 @@ function landscapeLayout(vw, vh) {
         nameSlot: (right, below) => {
           const y = (below ? yDiceBelow : yDiceAbove) + outer / 2 + 4 + nameFont * 0.65;
           const fits = y + nameFont * 0.65 <= (below ? height - 2 : yStatus - statusH / 2)
-          return fits ? { x: right ? hudX + hw : hudX, originX: right ? 1 : 0, y } : null;
+          return fits ? { x: right ? hudX + hw - outer / 2 : hudX + outer / 2, originX: 0.5, minX: hudX, maxX: hudX + hw, y } : null;
         },
       },
     },

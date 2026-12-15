@@ -60,7 +60,8 @@ export class PhaserGameView {
 
     // Each player's avatar stands at the outer edge of the die's row on its yard's side, as the yard appears on screen.
     this.avatars = new Map();
-    this.nameTags = new Map(); // seat -> the text with that player's name, next to the avatar
+    this.nameTags = new Map(); // seat -> the text with that player's name, under (or over) the avatar
+    this.nameSpots = new Map(); // seat -> where that name is centred, and the edges it must stay between
     const slots = layout.hud.avatar;
     for (const color of slots ? state.players : []) {
       const textureKey = avatars[color];
@@ -70,7 +71,10 @@ export class PhaserGameView {
       this.avatars.set(color, new Avatar(scene, at.x, at.y, { textureKey, size: slots.size, color: palette.color(color) }));
       const nameAt = names ? slots.nameSlot(right, below) : null;
       if (nameAt && nameAt.font === undefined) nameAt.font = slots.nameFont; // (the landscape layout uses one size for all)
-      if (nameAt) this.nameTags.set(color, addText(scene, nameAt.x, nameAt.y, '', { fontSize: `${nameAt.font}px`, color: '#ffffff' }).setOrigin(nameAt.originX, 0.5));
+      if (nameAt) {
+        this.nameTags.set(color, addText(scene, nameAt.x, nameAt.y, '', { fontSize: `${nameAt.font}px`, color: '#ffffff' }).setOrigin(nameAt.originX, 0.5));
+        this.nameSpots.set(color, nameAt);
+      }
     }
     this.showNames();
     this.showRanks(state.rankings); // after a rebuilt screen, players who already finished show their medal
@@ -168,6 +172,9 @@ export class PhaserGameView {
   showNames() {
     for (const [seat, tag] of this.nameTags) {
       tag.setText(`${this.nameOf(seat)}${this.state.left.includes(seat) ? ' (left)' : ''}`);
+      const spot = this.nameSpots.get(seat);
+      const half = tag.displayWidth / 2;
+      tag.setX(Math.max(spot.minX + half, Math.min(spot.maxX - half, spot.x))); // centred under the avatar, unless a long name would leave the screen
       tag.setAlpha(seat === this.state.currentPlayer ? 1 : NAME_DIM);
     }
   }

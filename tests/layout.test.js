@@ -54,7 +54,7 @@ function hudRects(l, right = false, below = false) {
       const at = h.avatar.nameSlot(r, b);
       if (!at) return [];
       const w = estimateTextWidth(PROFILE_NAME_CHARS, h.avatar.nameFont);
-      const x1 = at.originX === 1 ? at.x - w : at.x;
+      const x1 = Math.max(at.minX, Math.min(at.maxX - w, at.x - w / 2)); // centred on the avatar, kept on the screen
       return [[`name${i}`, { x1, y1: at.y - h.avatar.nameFont * 0.65, x2: x1 + w, y2: at.y + h.avatar.nameFont * 0.65 }]];
     }) : []),
   };
