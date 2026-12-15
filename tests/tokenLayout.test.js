@@ -1,28 +1,27 @@
 import { describe, it, expect } from 'vitest';
-import { computeTokenSlots, stackedCells, tokenKey, YARD_SCALE } from '../src/game/tokenLayout.js';
+import { computeTokenSlots, stackBadges, tokenKey, YARD_SCALE } from '../src/game/tokenLayout.js';
 import { positionFor, START_INDEX, FINISHED } from '../src/game/path.js';
 
 const yard = () => [-1, -1, -1, -1];
 const all = (overrides = {}) => ({ red: yard(), green: yard(), yellow: yard(), blue: yard(), ...overrides });
 const dist = (a, b) => Math.hypot(a.gx - b.gx, a.gy - b.gy);
 
-describe('stackedCells', () => {
+describe('stackBadges', () => {
   it('has nothing for a lone token, or tokens in yards and at home', () => {
-    expect(stackedCells(all())).toEqual([]);
-    expect(stackedCells(all({ red: [4, 5, -1, -1] }))).toEqual([]);
-    expect(stackedCells(all({ red: [FINISHED, FINISHED, FINISHED, FINISHED] }))).toEqual([]);
+    expect(stackBadges(all())).toEqual([]);
+    expect(stackBadges(all({ red: [4, 5, -1, -1] }))).toEqual([]);
+    expect(stackBadges(all({ red: [FINISHED, FINISHED, FINISHED, FINISHED] }))).toEqual([]);
   });
 
-  it('reports a cell with two tokens, with three and with four, with its count', () => {
-    expect(stackedCells(all({ red: [4, 4, -1, -1] }))).toEqual([{ ...positionFor('red', 4, 0), count: 2 }]);
-    const three = stackedCells(all({ red: [4, 4, 4, -1] }));
-    expect(three).toEqual([{ ...positionFor('red', 4, 0), count: 3 }]);
-    const four = stackedCells(all({ red: [4, 4, 4, 4] }));
-    expect(four).toEqual([{ ...positionFor('red', 4, 0), count: 4 }]);
+  it('gives the colour that has several tokens in one cell its count, on the first of its tokens', () => {
+    const slots = computeTokenSlots(all({ red: [4, 4, -1, -1] }));
+    const badges = stackBadges(all({ red: [4, 4, -1, -1] }));
+    expect(badges).toEqual([{ colour: 'red', count: 2, ...slots.get(tokenKey('red', 0)) }]);
+    expect(stackBadges(all({ red: [4, 4, 4, -1] })).map((b) => [b.colour, b.count])).toEqual([['red', 3]]);
+    expect(stackBadges(all({ red: [4, 4, 4, 4] })).map((b) => [b.colour, b.count])).toEqual([['red', 4]]);
   });
 
-  it('counts tokens of different colours that share a cell', () => {
-    // red 14 and green 1 meet on the same track cell? find it from the layout instead of assuming
+  it('gives every colour standing in a cell its own count', () => {
     const a = positionFor('red', 10, 0);
     const mates = ['green', 'yellow', 'blue'].map((c) => {
       for (let p = 0; p < FINISHED; p++) {
@@ -30,17 +29,16 @@ describe('stackedCells', () => {
         if (q.gx === a.gx && q.gy === a.gy) return [c, p];
       }
       return null;
-    });
-    const found = mates.filter(Boolean);
-    expect(found.length).toBeGreaterThanOrEqual(2); // the track is shared, so the other colours reach this cell too
-    const tokens = all({ red: [10, -1, -1, -1] });
-    tokens[found[0][0]] = [found[0][1], -1, -1, -1];
-    expect(stackedCells(tokens)).toEqual([{ ...a, count: 2 }]); // red and one other colour
-    tokens[found[1][0]] = [found[1][1], -1, -1, -1];
-    expect(stackedCells(tokens)).toEqual([{ ...a, count: 3 }]);
+    }).filter(Boolean);
+    expect(mates.length).toBeGreaterThanOrEqual(2); // the track is shared, so the other colours reach this cell too
+    const tokens = all({ red: [10, 10, -1, -1] });
+    tokens[mates[0][0]] = [mates[0][1], -1, -1, -1];
+    tokens[mates[1][0]] = [mates[1][1], mates[1][1], -1, -1];
+    const badges = stackBadges(tokens);
+    expect(badges.map((b) => [b.colour, b.count]).sort()).toEqual([['red', 2], [mates[0][0], 1], [mates[1][0], 2]].sort());
+    expect(new Set(badges.map((b) => `${b.gx},${b.gy}`)).size).toBe(3); // three colours: three different spots
   });
 });
-
 describe('computeTokenSlots', () => {
   it('gives every token a slot: 16 for four players', () => {
     expect(computeTokenSlots(all()).size).toBe(16);

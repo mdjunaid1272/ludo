@@ -2,7 +2,7 @@ import { UI_DEPTH } from '../config/constants.js';
 import { IDENTITY_PALETTE } from '../config/palette.js';
 import { BOARD, layout } from '../config/layout.js';
 import { gridRect, gridToPixel } from '../board/geometry.js';
-import { computeTokenSlots, stackedCells } from '../game/tokenLayout.js';
+import { computeTokenSlots, stackBadges } from '../game/tokenLayout.js';
 import { FINISHED, YARD_CORNER, positionFor } from '../game/path.js';
 import { Avatar } from '../objects/Avatar.js';
 import { Dice } from '../objects/Dice.js';
@@ -56,7 +56,7 @@ export class PhaserGameView {
     const spot = this.diceSpot(state.currentPlayer);
     this.dice = new Dice(scene, animator, spot.x, spot.y, layout.hud.dice.size);
     this.dice.on('click', onRoll);
-    this.tokens.settle(computeTokenSlots(state.tokens), false, stackedCells(state.tokens));
+    this.tokens.settle(computeTokenSlots(state.tokens), false, stackBadges(state.tokens));
 
     // Each player's avatar stands at the outer edge of the die's row on its yard's side, as the yard appears on screen.
     this.avatars = new Map();
@@ -329,7 +329,7 @@ export class PhaserGameView {
   }
 
   async settle() {
-    await this.tokens.settle(computeTokenSlots(this.state.tokens), true, stackedCells(this.state.tokens));
+    await this.tokens.settle(computeTokenSlots(this.state.tokens), true, stackBadges(this.state.tokens));
   }
 
   // Every position is decided: confetti, then the final results with everybody in finishing order. `player` is the winner (1st).

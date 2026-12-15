@@ -1,4 +1,4 @@
-﻿import { FINISHED, positionFor, IN_YARD } from './path.js';
+import { FINISHED, positionFor, IN_YARD } from './path.js';
 
 export const tokenKey = (color, index) => `${color}-${index}`;
 
@@ -25,16 +25,27 @@ function groupTokens(tokens) {
   return [...groups.values()];
 }
 
-// Cells with this many tokens or more get a small count above them.
+// Cells with this many tokens or more get a small count for each colour standing there.
 export const STACK_NOTE_FROM = 2;
 
-// The cells holding STACK_NOTE_FROM or more tokens: [{ gx, gy, count }], so the game can say how many are stacked there.
-export function stackedCells(tokens) {
-  return groupTokens(tokens)
-    .filter((group) => group.length >= STACK_NOTE_FROM)
-    .map((group) => ({ gx: group[0].gx, gy: group[0].gy, count: group.length }));
+// For every cell holding STACK_NOTE_FROM or more tokens, one entry for each colour standing there: where that colour's first token
+// is drawn (its slot, so the count can sit on it) and how many tokens of that colour the cell holds.
+// [{ colour, count, gx, gy, scale }]
+export function stackBadges(tokens) {
+  const slots = computeTokenSlots(tokens);
+  const badges = [];
+  for (const group of groupTokens(tokens)) {
+    if (group.length < STACK_NOTE_FROM) continue;
+    const byColour = new Map();
+    for (const { key } of group) {
+      const colour = key.slice(0, key.lastIndexOf('-'));
+      if (!byColour.has(colour)) byColour.set(colour, { first: key, count: 0 });
+      byColour.get(colour).count += 1;
+    }
+    for (const [colour, { first, count }] of byColour) badges.push({ colour, count, ...slots.get(first) });
+  }
+  return badges;
 }
-
 export function computeTokenSlots(tokens) {
   const slots = new Map();
   for (const group of groupTokens(tokens)) {

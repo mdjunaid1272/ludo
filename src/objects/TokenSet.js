@@ -1,4 +1,5 @@
 import { CELL, PLAYERS, UI_DEPTH } from '../config/constants.js';
+import { layout } from '../config/layout.js';
 import { IDENTITY_PALETTE } from '../config/palette.js';
 import { gridToPixel } from '../board/geometry.js';
 import { tokenKey } from '../game/tokenLayout.js';
@@ -13,6 +14,7 @@ const NOTE_MS = 180;
 export class TokenSet {
   constructor(scene, animator, playerIds, palette = IDENTITY_PALETTE) {
     this.scene = scene;
+    this.palette = palette;
     this.notes = [];
     this.tokens = {};
     for (const player of PLAYERS.filter((p) => playerIds.includes(p.id))) {
@@ -20,8 +22,8 @@ export class TokenSet {
     }
   }
 
-  // Moves every token to its slot in `slots` (Map from computeTokenSlots). `stacks` ([{ gx, gy, count }], from stackedCells) are the
-  // cells with several tokens: once everything has settled, each gets a small bubble saying how many are there.
+  // Moves every token to its slot in `slots` (Map from computeTokenSlots). `stacks` (from stackBadges) are the counts for
+  // the cells with several tokens: once everything has settled they are drawn on the pieces.
   settle(slots, animate = true, stacks = []) {
     this.hideStacks();
     const jobs = [];
@@ -40,22 +42,23 @@ export class TokenSet {
     this.notes = [];
   }
 
-  // A little speech bubble above each stacked cell: "3 tokens" (or 4), with a point down at the stack.
+  // Where cells hold several tokens, a small badge in each colour's own colour sits on that colour's piece, saying how many pieces of that
+  // colour are in the cell.
   showStacks(stacks, animate = true) {
     this.hideStacks();
     const { scene } = this;
     if (!scene?.add?.container) return;
-    for (const { gx, gy, count } of stacks) {
+    const size = CELL * 0.42;
+    for (const { colour, count, gx, gy, scale } of stacks) {
       const { x, y } = gridToPixel(gx, gy);
-      const w = CELL * 1.7;
-      const h = CELL * 0.62;
-      const bubble = scene.add.graphics();
-      bubble.fillStyle(0x0b1b4a, 0.95).fillRoundedRect(-w / 2, -h, w, h, h / 2);
-      bubble.lineStyle(3, 0xffd54f, 1).strokeRoundedRect(-w / 2, -h, w, h, h / 2);
-      bubble.fillStyle(0x0b1b4a, 0.95).fillTriangle(-h * 0.22, -2, h * 0.22, -2, 0, h * 0.3);
-      bubble.lineStyle(3, 0xffd54f, 1).strokePoints([{ x: -h * 0.22, y: -1 }, { x: 0, y: h * 0.3 }, { x: h * 0.22, y: -1 }]);
-      const label = addText(scene, 0, -h / 2, `${count} tokens`, { fontSize: `${h * 0.5}px`, color: '#ffffff' }).setOrigin(0.5);
-      const note = scene.add.container(x, y - CELL * 0.42, [bubble, label]).setDepth(NOTE_DEPTH);
+      const fill = this.palette.entry(colour)?.color ?? 0x444444;
+      const badge = scene.add.graphics();
+      badge.fillStyle(fill, 1).fillRoundedRect(-size / 2, -size / 2, size, size, size * 0.28);
+      badge.lineStyle(2, 0xffffff, 1).strokeRoundedRect(-size / 2, -size / 2, size, size, size * 0.28);
+      const label = addText(scene, 0, 0, String(count), { fontSize: `${size * 0.8}px`, color: '#ffffff' }).setOrigin(0.5);
+      // at the top left of the piece's head (the piece is drawn about 0.77 of a cell above its middle, a little narrower than a cell)
+      const left = Math.max(size / 2 + 1, Math.min(layout.width - size / 2 - 1, x - CELL * 0.3 * scale)); // never off the screen
+      const note = scene.add.container(left, y - CELL * 0.7 * scale, [badge, label]).setDepth(NOTE_DEPTH);
       this.notes.push(note);
       if (animate && scene.tweens?.add) {
         note.setScale(0);
