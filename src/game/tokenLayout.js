@@ -10,7 +10,8 @@ const STACK_RADIUS = 0.26; // grid units: how far stacked tokens fan out from th
 // A piece waiting in its yard is drawn this much bigger, to cover the piece-shaped shadow in the board picture.
 export const YARD_SCALE = 1.45;
 
-export function computeTokenSlots(tokens) {
+// The tokens grouped by the cell they share: yard and finished tokens each stand alone.
+function groupTokens(tokens) {
   const groups = new Map();
   for (const [color, list] of Object.entries(tokens)) {
     list.forEach((progress, index) => {
@@ -21,9 +22,22 @@ export function computeTokenSlots(tokens) {
       groups.get(groupKey).push({ key: tokenKey(color, index), gx, gy, inYard: progress === IN_YARD });
     });
   }
+  return [...groups.values()];
+}
 
+// Cells with this many tokens or more get a small count above them.
+export const STACK_NOTE_FROM = 3;
+
+// The cells holding STACK_NOTE_FROM or more tokens: [{ gx, gy, count }], so the game can say how many are stacked there.
+export function stackedCells(tokens) {
+  return groupTokens(tokens)
+    .filter((group) => group.length >= STACK_NOTE_FROM)
+    .map((group) => ({ gx: group[0].gx, gy: group[0].gy, count: group.length }));
+}
+
+export function computeTokenSlots(tokens) {
   const slots = new Map();
-  for (const group of groups.values()) {
+  for (const group of groupTokens(tokens)) {
     const n = group.length;
     const scale = group[0].inYard ? YARD_SCALE : n === 1 ? 1 : n === 2 ? 0.7 : 0.55;
     group.forEach(({ key, gx, gy }, k) => {

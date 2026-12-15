@@ -1,10 +1,42 @@
 import { describe, it, expect } from 'vitest';
-import { computeTokenSlots, tokenKey, YARD_SCALE } from '../src/game/tokenLayout.js';
+import { computeTokenSlots, stackedCells, tokenKey, YARD_SCALE } from '../src/game/tokenLayout.js';
 import { positionFor, START_INDEX, FINISHED } from '../src/game/path.js';
 
 const yard = () => [-1, -1, -1, -1];
 const all = (overrides = {}) => ({ red: yard(), green: yard(), yellow: yard(), blue: yard(), ...overrides });
 const dist = (a, b) => Math.hypot(a.gx - b.gx, a.gy - b.gy);
+
+describe('stackedCells', () => {
+  it('has nothing for a lone token, a pair, or tokens in yards and at home', () => {
+    expect(stackedCells(all())).toEqual([]);
+    expect(stackedCells(all({ red: [4, 4, -1, -1] }))).toEqual([]);
+    expect(stackedCells(all({ red: [FINISHED, FINISHED, FINISHED, FINISHED] }))).toEqual([]);
+  });
+
+  it('reports a cell with three tokens, and with four, with its count', () => {
+    const three = stackedCells(all({ red: [4, 4, 4, -1] }));
+    expect(three).toEqual([{ ...positionFor('red', 4, 0), count: 3 }]);
+    const four = stackedCells(all({ red: [4, 4, 4, 4] }));
+    expect(four).toEqual([{ ...positionFor('red', 4, 0), count: 4 }]);
+  });
+
+  it('counts tokens of different colours that share a cell', () => {
+    // red 14 and green 1 meet on the same track cell? find it from the layout instead of assuming
+    const a = positionFor('red', 10, 0);
+    const mates = ['green', 'yellow', 'blue'].map((c) => {
+      for (let p = 0; p < FINISHED; p++) {
+        const q = positionFor(c, p, 0);
+        if (q.gx === a.gx && q.gy === a.gy) return [c, p];
+      }
+      return null;
+    });
+    const found = mates.filter(Boolean);
+    expect(found.length).toBeGreaterThanOrEqual(2); // the track is shared, so the other colours reach this cell too
+    const tokens = all({ red: [10, -1, -1, -1] });
+    found.slice(0, 2).forEach(([c, p]) => { tokens[c] = [p, -1, -1, -1]; });
+    expect(stackedCells(tokens)).toEqual([{ ...a, count: 3 }]);
+  });
+});
 
 describe('computeTokenSlots', () => {
   it('gives every token a slot: 16 for four players', () => {
