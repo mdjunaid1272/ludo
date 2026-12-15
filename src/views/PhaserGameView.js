@@ -172,9 +172,11 @@ export class PhaserGameView {
     }
   }
 
-  // Somebody else is choosing a token (another person online, or a computer).
-  showWaiting(player, value) {
-    this.say(player, ` rolled ${value}: choosing...`);
+  // Somebody else is choosing a token (another person online, or a computer). Nothing is written for it: the dice
+  // shows the number, and the old "rolled N: choosing..." line is gone. The line is cleared so an older message
+  // (like "captured ...") does not stay up while they think.
+  showWaiting(player) {
+    this.hud.setStatus('', this.palette.textColor(player));
   }
 
   say(player, text) {
