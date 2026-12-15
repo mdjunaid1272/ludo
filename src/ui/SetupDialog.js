@@ -58,7 +58,9 @@ export class SetupDialog {
     scene.input.keyboard?.on('keydown-ESC', this.escape);
     if (mode === 'online') this.count = PLAY_ONLINE_SIZE; // no question about the number of players
     this.showStep(mode === 'online' ? 2 : 1);
-    popupIn(scene, [...this.frame, ...this.content]);
+    // Play Online opens straight on its colour step, which animates itself (board, colours, footer one after another, as when it is
+    // reached from the player count): then only the dark cover and the frame arrive here, so the two animations do not fight.
+    popupIn(scene, this.entranceDone ? this.frame : [...this.frame, ...this.content]);
   }
 
   add(list, object) {
@@ -178,6 +180,7 @@ export class SetupDialog {
     this.buildFooter(top + height + gap + s.backH / 2);
     if (!animate) return;
     const footer = this.content.slice(rowStart + buttons.length);
+    this.entranceDone = Boolean(scene.tweens?.add);
     // The board rises into place, then the number (or count) and the four colours pop in one after the other, and the footer arrives last.
     slideIn(scene, [board], { dy: 40, duration: 300 });
     if (note) growIn(scene, [note], { delay: 220, duration: 300 });
