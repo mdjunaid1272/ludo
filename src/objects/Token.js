@@ -4,7 +4,6 @@ import { layout, MIN_TOUCH } from '../config/layout.js';
 import { gridToPixel } from '../board/geometry.js';
 import { IN_YARD, positionFor } from '../game/path.js';
 import { YARD_SCALE } from '../game/tokenLayout.js';
-import { UI } from '../ui/theme.js';
 
 const RADIUS = CELL * 0.34;
 const TALL = CELL * 1.15; // how high the piece's picture is drawn (the characters in img/elements, about one cell wide); the head reaches into the cell above
@@ -41,14 +40,35 @@ export class Token {
     // The shadow lies on the board under the foot, a little wider than it. The "can move" halo is a ring round the foot (a picture
     // is too tall for a circle round it).
     const shadow = scene.add.ellipse(CELL * 0.03, picture ? FOOT - width * 0.16 : RADIUS * 0.8, width * 1.08, width * 0.45, 0x000000, 0.4);
-    this.halo = picture ? scene.add.ellipse(0, FOOT - width * 0.3, width * 1.22, width * 0.76) : scene.add.circle(0, 0, RADIUS * 1.3);
-    this.halo.setStrokeStyle(4, UI.accent).setVisible(false);
+    this.halo = scene.add.graphics().setVisible(false);
+    this.ringShape = picture ? { cy: FOOT - width * 0.3, rx: width * 0.61, ry: width * 0.38 } : { cy: 0, rx: RADIUS * 1.3, ry: RADIUS * 1.3 };
+    this.drawRing(0);
 
     // The container is the touch target: at least a cell wide, and large enough to tap comfortably when
     // the screen scales the board down (capped so neighbouring cells do not overlap too much).
     const hit = Math.min(CELL * 1.7, Math.max(CELL, MIN_TOUCH / layout.scale));
     this.view = scene.add.container(0, 0, [shadow, this.halo, ...looks]).setSize(hit, hit);
     this.placeAt(-1);
+  }
+
+  // The "can move" ring round the foot: a dark red ring with black dashes on its outer edge. `phase` (0 to 1) is how far the dashes have
+  // turned round it; the ring is redrawn as it grows, so the dashes travel round the ellipse.
+  drawRing(phase) {
+    const { cy, rx, ry } = this.ringShape;
+    const ring = this.halo.clear();
+    ring.lineStyle(5, 0x7a0c10, 1).strokeEllipse(0, cy, rx * 2, ry * 2);
+    const dashes = 16;
+    const turn = phase * Math.PI * 2;
+    ring.lineStyle(5, 0x000000, 1);
+    for (let d = 0; d < dashes; d++) {
+      const from = turn + (d / dashes) * Math.PI * 2;
+      const points = [];
+      for (let s = 0; s <= 4; s++) {
+        const a = from + (s / 4) * ((Math.PI * 2) / dashes) * 0.5; // each dash covers half of its slot
+        points.push({ x: Math.cos(a) * (rx + 4), y: cy + Math.sin(a) * (ry + 3) });
+      }
+      ring.strokePoints(points);
+    }
   }
 
   pixelFor(progress) {
@@ -105,7 +125,7 @@ export class Token {
     return this.animator.tween(this.view, { x, y, scale }, 120);
   }
 
-  // Makes the token clickable with a glowing halo, or inert again.
+  // Makes the token clickable with a ring of turning dashes round its foot, or inert again.
   setMovable(movable, { onClick, onHover } = {}) {
     this.pulse?.stop();
     this.haloTween?.stop();
@@ -123,7 +143,9 @@ export class Token {
       this.view.on('pointerout', () => onHover?.(false));
     }
     this.halo.setVisible(true).setAlpha(1);
-    this.haloTween = this.scene.tweens.add({ targets: this.halo, alpha: 0.35, duration: 450, yoyo: true, repeat: -1 });
+    this.drawRing(0);
+    // the dashes turn once round every 1.4 seconds, for as long as the token can be picked
+    this.haloTween = this.scene.tweens.addCounter({ from: 0, to: 1, duration: 1400, repeat: -1, onUpdate: (tween) => this.drawRing(tween.getValue()) });
     this.pulse = this.scene.tweens.add({ targets: this.view, scale: this.baseScale * 1.15, duration: 450, yoyo: true, repeat: -1 });
   }
 }
