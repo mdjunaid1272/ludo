@@ -15,6 +15,7 @@ import { fadeIn, goTo, slideIn } from '../systems/transitions.js';
 import { Toast } from '../ui/Toast.js';
 import { addText } from '../ui/SpriteText.js';
 import { UI } from '../ui/theme.js';
+import { sharpCamera } from '../systems/sharpness.js';
 
 // What to tell people when the server says no (the server's own wording is used for anything not listed).
 const FRIENDLY = {
@@ -38,6 +39,7 @@ export class OnlineScene extends Phaser.Scene {
 
   // `data.intent` says which splash button opened this scene: 'play' (search for a match at once) or 'friends'.
   create(data) {
+    sharpCamera(this);
     addBackground(this);
     fadeIn(this);
     this.intent = data?.intent ?? null;

@@ -4,12 +4,14 @@ import { createGameConfig } from './config/gameConfig.js';
 import { settingsStore } from './config/settingsStore.js';
 import { onlineSession } from './online/session.js';
 import { audio } from './systems/audio.js';
+import { chooseRenderScale } from './systems/sharpness.js';
 import { watchViewport } from './systems/ViewportWatcher.js';
 import { readGameArea } from './systems/viewport.js';
 
 // Lay out for the screen we are on before creating the game, then keep it in step on resize/rotate.
 const area = readGameArea();
 applyViewport(area.w, area.h, area.allowLandscape);
+chooseRenderScale(area.w, area.h);
 const game = new Phaser.Game(createGameConfig());
 watchViewport(game, { getSize: readGameArea });
 

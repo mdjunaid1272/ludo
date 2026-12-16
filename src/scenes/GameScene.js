@@ -25,6 +25,7 @@ import { ReactionPanel } from '../ui/ReactionPanel.js';
 import { Toast } from '../ui/Toast.js';
 import { UI } from '../ui/theme.js';
 import { PhaserGameView } from '../views/PhaserGameView.js';
+import { sharpCamera } from '../systems/sharpness.js';
 
 // Against the computer it plays briskly: a short wait before it rolls, before it moves and when it cannot move. (The bots of an
 // online game keep their slower, person-like timing on the server.)
@@ -74,6 +75,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   create() {
+    sharpCamera(this);
     addBackground(this);
     fadeIn(this);
     if (this.sceneData.mode === 'online') this.createOnline();

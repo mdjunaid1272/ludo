@@ -41,7 +41,8 @@ const SHEETS = { red: 1, blue: 2, yellow: 3, green: 4 };
 // Where the 16 grid lines are in the originals (812 x 816), in their pixels, measured from the stone tiles (see docs/ASSETS.md).
 const XS = [130, 172, 209, 245, 280, 315, 347, 385, 423, 459, 495, 531, 567, 604, 642, 683];
 const YS = [128, 165, 201, 237, 274, 310, 346, 383, 419, 453, 488, 523, 559, 596, 632, 680];
-const CELL_PX = 48; // pixels per cell in the made picture (the originals have about 37)
+const CELL_PX = 64; // pixels per cell in the made picture (the originals have about 37)
+const SHARPEN = 0.5; // how much the edges of the enlarged artwork are brought out
 
 // ludo-board3.png (1226 x 2212) is a board (1226 x 1283) standing on a taller canvas of water: the board starts BOARD3_TOP rows down.
 // The board is cut out of it for board.png; the water above and below it becomes the two strips.
@@ -52,22 +53,42 @@ function cropRows(src, top, rows) {
   return { width: src.width, height: rows, pixels: Buffer.from(src.pixels.subarray(top * src.width * 4, (top + rows) * src.width * 4)) };
 }
 
-function bilinear(src, x, y) {
-  const x0 = Math.max(0, Math.min(src.width - 2, Math.floor(x)));
-  const y0 = Math.max(0, Math.min(src.height - 2, Math.floor(y)));
-  const fx = Math.max(0, Math.min(1, x - x0));
-  const fy = Math.max(0, Math.min(1, y - y0));
+// Enlarging with a curve through the 4 x 4 pixels round the spot (Catmull-Rom) keeps edges much crisper than a straight blend.
+function bicubic(src, x, y) {
+  const weights = (t) => [((-t + 2) * t - 1) * t / 2, (((3 * t - 5) * t) * t + 2) / 2, ((-3 * t + 4) * t + 1) * t / 2, ((t - 1) * t * t) / 2];
+  const x0 = Math.floor(x);
+  const y0 = Math.floor(y);
+  const wx = weights(x - x0);
+  const wy = weights(y - y0);
   const out = [0, 0, 0, 0];
-  for (let c = 0; c < 4; c++) {
-    const p = (xx, yy) => src.pixels[(yy * src.width + xx) * 4 + c];
-    out[c] = (p(x0, y0) * (1 - fx) + p(x0 + 1, y0) * fx) * (1 - fy) + (p(x0, y0 + 1) * (1 - fx) + p(x0 + 1, y0 + 1) * fx) * fy;
+  for (let j = 0; j < 4; j++) {
+    const yy = Math.max(0, Math.min(src.height - 1, y0 + j - 1));
+    for (let i = 0; i < 4; i++) {
+      const at = (yy * src.width + Math.max(0, Math.min(src.width - 1, x0 + i - 1))) * 4;
+      for (let c = 0; c < 4; c++) out[c] += src.pixels[at + c] * wx[i] * wy[j];
+    }
   }
-  return out;
+  return out.map((v) => Math.max(0, Math.min(255, v)));
+}
+
+// Brings out the edges: each pixel moves away from the average of the nine round it (an unsharp mask).
+function sharpen({ width, height, pixels }, amount) {
+  const source = Buffer.from(pixels);
+  for (let y = 1; y < height - 1; y++) {
+    for (let x = 1; x < width - 1; x++) {
+      const at = (y * width + x) * 4;
+      for (let c = 0; c < 3; c++) {
+        let sum = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) sum += source[at + (dy * width + dx) * 4 + c];
+        pixels[at + c] = Math.max(0, Math.min(255, Math.round(source[at + c] + amount * (source[at + c] - sum / 9))));
+      }
+    }
+  }
 }
 
 // The artwork's paths, clockwise from the left one: their colours, and their coloured cells (the start cell and the home column).
 const ART_PATHS = ['green', 'yellow', 'blue', 'red'];
-const PATH_EDGE = 4; // the paint reaches a few pixels past its cells in the artwork
+const PATH_EDGE = Math.round(CELL_PX / 12); // the paint reaches a few pixels past its cells in the artwork
 const PATH_CELLS = PLAYER_IDS.map((seat) => [...HOME_LANE_CELLS[seat], TRACK_CELLS[START_INDEX[seat]]]);
 
 // Replaces each path of the square `board` by the path of the colour its yard has, copied from where the artwork has it and turned
@@ -122,13 +143,14 @@ function buildBoard(colour, sheet) {
   const sy = Array.from({ length: size }, (_, v) => mapAxis(v, YS));
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const [r, g, b, a] = bilinear(src, sx[x], sy[y]);
+      const [r, g, b, a] = bicubic(src, sx[x], sy[y]);
       const i = (y * size + x) * 4;
       pixels[i] = r; pixels[i + 1] = g; pixels[i + 2] = b; pixels[i + 3] = a;
     }
   }
   for (let i = 3; i < pixels.length; i += 4) pixels[i] = 255; // (the artwork has a few see-through pixels at its very edges)
   matchPaths({ width: size, pixels }, colour);
+  sharpen({ width: size, height: size, pixels }, SHARPEN);
   write(`board-${colour}.png`, { width: size, height: size, pixels });
 }
 

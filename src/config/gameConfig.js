@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { COLORS } from './constants.js';
-import { layout } from './layout.js';
+import { canvasSize } from '../systems/sharpness.js';
 import { BootScene } from '../scenes/BootScene.js';
 import { MenuScene } from '../scenes/MenuScene.js';
 import { GameScene } from '../scenes/GameScene.js';
@@ -10,8 +10,7 @@ import { OnlineScene } from '../scenes/OnlineScene.js';
 export const createGameConfig = () => ({
   type: Phaser.AUTO,
   parent: 'game',
-  width: layout.width,
-  height: layout.height,
+  ...canvasSize(), // the layout's size times the render scale (see systems/sharpness.js)
   backgroundColor: COLORS.background,
   scale: {
     mode: Phaser.Scale.FIT,

@@ -1,5 +1,6 @@
 ﻿import Phaser from 'phaser';
 import { AVATARS, DICE_SHEET, ELEMENT_IMAGES, MENU_BUTTON_IMAGES, SPRITE_FONTS } from '../config/assets.js';
+import { sharpCamera } from '../systems/sharpness.js';
 
 // Loads the picture font and the splash-page button pictures, then hands off to the first real scene.
 export class BootScene extends Phaser.Scene {
@@ -16,6 +17,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   create() {
+    sharpCamera(this);
     this.scene.start('MenuScene');
   }
 }

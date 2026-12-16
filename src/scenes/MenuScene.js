@@ -14,6 +14,7 @@ import { SetupDialog } from '../ui/SetupDialog.js';
 import { fadeIn, float, goTo, growIn, slideIn } from '../systems/transitions.js';
 import { addText } from '../ui/SpriteText.js';
 import { UI } from '../ui/theme.js';
+import { sharpCamera } from '../systems/sharpness.js';
 
 const TOKEN_COLORS = [COLORS.red, COLORS.green, COLORS.yellow, COLORS.blue];
 
@@ -24,6 +25,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   create() {
+    sharpCamera(this);
     const m = layout.menu;
     const cx = layout.width / 2;
     addBackground(this);
