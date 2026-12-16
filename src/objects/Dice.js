@@ -1,8 +1,11 @@
 import Phaser from 'phaser';
 import { DICE_SHEET } from '../config/assets.js';
 import { layout, MIN_TOUCH } from '../config/layout.js';
+import { drawCube, hopHeight, orientation } from './diceCube.js';
 
 const SIZE = 72; // drawn at this size, then scaled to the size the layout asks for
+const ROLL_MS = 900; // how long the die tumbles
+const CUBE_HALF = SIZE * 0.42; // half an edge of the tumbling cube (about the size of the die in the face pictures)
 // Pip positions per face, as fractions of the die size (from the die's top-left).
 const PIPS = {
   1: [[0.5, 0.5]],
@@ -35,7 +38,9 @@ export class Dice extends Phaser.Events.EventEmitter {
     // The drawing (the ring and shadow, or the whole die without the pictures) and the face picture move together in one container.
     this.art = scene.add.graphics();
     this.face = scene.textures?.exists?.(DICE_SHEET.key) ? scene.add.image(0, 0, DICE_SHEET.key, this.value - 1).setDisplaySize(PICTURE, PICTURE) : null;
-    this.gfx = scene.add.container(x, y, this.face ? [this.art, this.face] : [this.art]).setDepth(6).setScale(this.base);
+    this.cube = scene.add.graphics(); // the tumbling die, drawn only while it rolls
+    this.rolling = false;
+    this.gfx = scene.add.container(x, y, this.face ? [this.art, this.face, this.cube] : [this.art, this.cube]).setDepth(6).setScale(this.base);
     const hitSize = Math.max(size + 12, MIN_TOUCH / layout.scale);
     this.hit = scene.add.rectangle(x, y, hitSize, hitSize, 0x000000, 0).setInteractive({ useHandCursor: true }).setDepth(7);
     this.hit.on('pointerdown', () => this.emit('click'));
@@ -45,6 +50,12 @@ export class Dice extends Phaser.Events.EventEmitter {
   draw() {
     const half = SIZE / 2;
     const g = this.art.clear();
+    this.face?.setVisible(!this.rolling);
+    if (this.rolling) {
+      // only the ring stays where the die was; the cube tumbles over it (see roll frame)
+      g.lineStyle(4, this.ownerColor, 1).strokeRoundedRect(-half - 3, -half - 3, SIZE + 6, SIZE + 6, 18);
+      return;
+    }
     if (this.face) {
       this.face.setFrame(this.value - 1);
       // a soft shadow under the die, and the ring in the player's colour round it
@@ -72,22 +83,32 @@ export class Dice extends Phaser.Events.EventEmitter {
     this.draw();
   }
 
-  // Shakes through random faces, then settles on `value` with a little bounce.
+  // Tumbles as a cube (see diceCube.js), hopping and bouncing, and lands showing `value`.
   async showRoll(value) {
     this.appearTween?.stop(); // a roll right after the turn began cuts the growing short
     this.appearTween = null;
     this.appearing = false;
-    this.gfx.setScale(this.base * 1.12);
-    for (let i = 0; i < 8; i++) {
-      this.value = 1 + Math.floor(Math.random() * 6);
-      this.gfx.setAngle(Phaser.Math.Between(-18, 18));
-      this.draw();
-      await this.animator.delay(60);
-    }
+    this.gfx.setScale(this.base).setAngle(0);
     this.value = value;
-    this.gfx.setAngle(0);
+    this.rolling = true;
     this.draw();
-    await this.animator.tween(this.gfx, { scale: this.base * 1.25, yoyo: true }, 90);
+    // spins about a different tilted axis each time, so no two rolls look alike
+    const side = () => (Math.random() < 0.5 ? -1 : 1);
+    const axis = [side() * (0.6 + Math.random() * 0.4), side() * (0.5 + Math.random() * 0.5), (Math.random() - 0.5) * 0.7];
+    const clock = { t: 0 };
+    const frame = () => {
+      const lift = hopHeight(clock.t) * SIZE;
+      const small = 1 - lift / (SIZE * 2); // the shadow shrinks and fades as the die goes up
+      this.cube.clear();
+      this.cube.fillStyle(0x000000, 0.35 * small).fillEllipse(0, SIZE * 0.46, SIZE * 0.95 * small, SIZE * 0.26 * small);
+      drawCube(this.cube, orientation(value, clock.t, axis), CUBE_HALF, lift);
+    };
+    frame();
+    await this.animator.tween(clock, { t: 1, onUpdate: frame }, ROLL_MS, 'Linear');
+    this.rolling = false;
+    this.cube.clear();
+    this.draw();
+    await this.animator.tween(this.gfx, { scale: this.base * 1.14, yoyo: true }, 80);
     this.gfx.setScale(this.base);
   }
 

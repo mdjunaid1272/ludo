@@ -15,6 +15,8 @@ function fakeScene() {
       disableInteractive() { this.interactive = false; return this; },
       setDisplaySize() { return this; },
       setFrame() { return this; },
+      setVisible(v) { this.visible = v; return this; },
+      fillPoints() { return this; }, strokePoints() { return this; }, fillEllipse() { return this; },
       on() { return this; },
       clear() { return this; },
       fillStyle() { return this; }, fillRoundedRect() { return this; }, lineStyle() { return this; }, strokeRoundedRect() { return this; }, fillCircle() { return this; },
@@ -107,6 +109,19 @@ describe('the die at the start of a turn', () => {
     expect(tweens[0].stopped).toBe(true);
     expect(die.appearing).toBe(false);
     expect(die.value).toBe(4);
+  });
+});
+
+describe('rolling', () => {
+  it('tumbles a cube in place of the face picture, then shows the face that was rolled', async () => {
+    const { die, animated } = makeDie();
+    const rolling = die.showRoll(2);
+    expect(die.face?.visible ?? false).toBe(false);
+    await rolling;
+    expect(animated[0].props).toMatchObject({ t: 1 });
+    expect(die.rolling).toBe(false);
+    expect(die.value).toBe(2);
+    expect(die.gfx.scale).toBe(die.base);
   });
 });
 
