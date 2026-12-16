@@ -4,7 +4,7 @@ import { layout, MIN_TOUCH } from '../config/layout.js';
 import { drawCube, hopHeight, orientation } from './diceCube.js';
 
 const SIZE = 72; // drawn at this size, then scaled to the size the layout asks for
-const ROLL_MS = 900; // how long the die tumbles
+const ROLL_MS = 650; // how long the die tumbles
 const CUBE_HALF = SIZE * 0.42; // half an edge of the tumbling cube (about the size of the die in the face pictures)
 // Pip positions per face, as fractions of the die size (from the die's top-left).
 const PIPS = {
