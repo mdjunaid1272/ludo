@@ -17,7 +17,7 @@ export const BOARD_YARDS = {
   green: ['green', 'red', 'blue', 'yellow'],
 };
 
-// Cells whose safe-cell star is already part of the artwork, so the game does not draw its own star on top: the four star cells, and
-// the start cell of the yellow path (wherever the board of `colour` has it). [column, row] as on screen (the picture is never turned).
-const START_ON_SCREEN = [[6, 13], [1, 6], [8, 1], [13, 8]]; // bottom left, top left, top right, bottom right, like BOARD_YARDS
-export const pictureStarCells = (colour) => [[6, 2], [12, 6], [2, 8], [8, 12], START_ON_SCREEN[BOARD_YARDS[colour].indexOf('yellow')]];
+// Cells whose safe-cell star is already part of the artwork, so the game does not draw its own star on top: all eight safe cells (the
+// four star cells and the four start cells). [column, row] as on screen (the picture is never turned).
+const STARS_ON_SCREEN = [[6, 2], [12, 6], [2, 8], [8, 12], [6, 13], [1, 6], [8, 1], [13, 8]];
+export const pictureStarCells = () => STARS_ON_SCREEN;

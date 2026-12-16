@@ -29,5 +29,5 @@ How it fits the game:
 - **Perspective colours:** each screen paints its own seat in the colour that person asked for, so the board picture is repainted for that map (hue rotation, made once per screen, `src/board/recolor.js`) and each piece uses the picture of the colour it is painted in. Only each colour's yard panel, home column, start cell and the centre are repainted (`src/board/boardRegions.js`), so the water, stone, grass and gold frames keep their look.
 - The board turns with the screen (your colour in the bottom left corner).
 - If a picture does not load, the game draws the board and pieces with shapes as before.
-- The picture already has a star on five cells (`PICTURE_STAR_CELLS`); the game draws its own safe-cell stars only on the other cells.
-- Changing the board art: replace the four `Numberless-Ludo-Board-Sprite-Sheet` files; if their grid lines move, update `XS` and `YS` in `tools/buildElements.mjs`, the waiting spots in `YARD_SLOTS` (`src/game/path.js`) and the yard colours and star cells in `src/config/boardPicture.js`; then run `npm run build:elements`.
+- The picture already has a star on all eight safe cells (`pictureStarCells`); the game draws its own stars only when the picture did not load.
+- Changing the board art: replace the four `Numberless-Ludo-Board-Sprite-Sheet... (1).png` files; if their grid lines move, update `XS` and `YS` in `tools/buildElements.mjs`, the waiting spots in `YARD_SLOTS` (`src/game/path.js`) and the yard colours and star cells in `src/config/boardPicture.js`; then run `npm run build:elements`.

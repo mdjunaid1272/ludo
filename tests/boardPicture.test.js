@@ -66,7 +66,7 @@ describe.each(Object.keys(BOARD_YARDS))('the %s board picture and the game\'s gr
 
   it('has plain stone on the other track cells (the star cells aside)', () => {
     const coloured = new Set(PLAYER_IDS.flatMap((c) => [...HOME_LANE_CELLS[c], TRACK_CELLS[START_INDEX[c]]].map(String)));
-    const stars = new Set(pictureStarCells(colour).map(String));
+    const stars = new Set(pictureStarCells().map(String));
     for (const [c, r] of TRACK_CELLS) {
       if (coloured.has(String([c, r])) || stars.has(String([c, r]))) continue;
       const rgb = at(c + 0.5, r + 0.5);

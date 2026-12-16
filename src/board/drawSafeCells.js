@@ -1,15 +1,15 @@
-﻿import { BOARD_IMAGES } from '../config/assets.js';
+import { BOARD_IMAGES } from '../config/assets.js';
 import { pictureStarCells } from '../config/boardPicture.js';
 import { CELL, COLORS, PLAYERS } from '../config/constants.js';
 import { IDENTITY_PALETTE } from '../config/palette.js';
 import { getBoardRotation, gridToPixel, rotatePoint, turnsToBottomLeft } from './geometry.js';
 import { PLAYER_IDS, START_INDEX, STAR_INDICES, trackCellCentre } from '../game/path.js';
 
-// Marks the eight safe cells: a white star on each start cell, a dark star on each star cell. The board picture already has a star on
-// some of them (pictureStarCells); those are left as they are when the picture is shown. `palette` is the one the board was drawn with.
+// Marks the eight safe cells: a white star on each start cell, a dark star on each star cell. The board picture already has these stars
+// (pictureStarCells), so nothing is drawn over it when it is shown. `palette` is the one the board was drawn with.
 export function drawSafeCells(scene, palette = IDENTITY_PALETTE) {
   const shown = palette.colorId(PLAYER_IDS.find((id) => turnsToBottomLeft(id) === getBoardRotation())); // the bottom left colour
-  const painted = pictureStarCells(shown);
+  const painted = pictureStarCells();
   const hasStar = scene.textures?.exists?.(BOARD_IMAGES[shown])
     ? ({ gx, gy }) => {
         const p = rotatePoint(gx, gy); // where the cell is on screen: the picture is never turned
