@@ -314,7 +314,7 @@ export class PhaserGameView {
     this.say(player, ` captured ${victims}!`);
   }
 
-  // Each captured token flashes where it stood, a ring bursts out, then it hops back to its yard.
+  // Each captured token flashes where it stood, a ring bursts out, then it runs back along the track to its yard.
   async animateCaptures(captured) {
     audio.play('capture');
     this.effects.shake();
@@ -323,7 +323,7 @@ export class PhaserGameView {
         const token = this.tokens.get(c.player, c.index);
         this.effects.burst(token.view.x, token.view.y, this.palette.color(c.player));
         await token.flash();
-        await token.moveAlong([-1]);
+        await token.retrace();
       }),
     );
   }

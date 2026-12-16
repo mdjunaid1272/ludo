@@ -2,13 +2,16 @@ import { tokenImageKey } from '../config/assets.js';
 import { CELL, UI_DEPTH } from '../config/constants.js';
 import { layout, MIN_TOUCH } from '../config/layout.js';
 import { gridToPixel } from '../board/geometry.js';
-import { IN_YARD, positionFor } from '../game/path.js';
+import { IN_YARD, LAST_TRACK_STEP, positionFor } from '../game/path.js';
 import { YARD_SCALE } from '../game/tokenLayout.js';
 
 const RADIUS = CELL * 0.34;
 const TALL = CELL * 1.28; // how high the piece's picture is drawn (the characters in img/elements, about one cell wide); the head reaches into the cell above
 const FOOT = CELL * 0.38; // how far below the cell's centre the piece stands: its round base then sits in the cell
 const DEPTH_PER_PIXEL = 0.0001; // pieces lower on the screen are drawn in front of those behind them
+// A captured piece's run back: BACK_STEP_MS for each cell, and never more than BACK_MAX_MS in all.
+const BACK_STEP_MS = 60;
+const BACK_MAX_MS = 1200;
 
 // A single game piece: shadow, the piece's picture (or, without it, a coloured body, ring and shine) and a "can move" halo, grouped in a
 // container. All animation goes through the Animator so it is cancelled safely on shutdown.
@@ -107,6 +110,43 @@ export class Token {
       ]);
     }
     this.rest(end);
+  }
+
+  // The track step whose cell is nearest to where the piece stands (it may be nudged aside when it shares the cell).
+  trackStep() {
+    let best = 0;
+    let bestDistance = Infinity;
+    for (let progress = 0; progress <= LAST_TRACK_STEP; progress++) {
+      const { x, y } = this.pixelFor(progress);
+      const distance = Math.hypot(x - this.view.x, y - this.view.y);
+      if (distance < bestDistance) [best, bestDistance] = [progress, distance];
+    }
+    return best;
+  }
+
+  // Used when this token is captured: it runs back the way it came, cell by cell, to its start cell and then goes into its yard.
+  async retrace() {
+    const from = this.trackStep();
+    this.view.setDepth(UI_DEPTH.tokenMoving);
+    this.baseScale = 1;
+    this.view.setScale(1);
+    if (from > 0) {
+      // one tween for the whole way, so it takes the same time on a slow device however many cells there are
+      const run = { at: from };
+      const follow = () => {
+        const behind = this.pixelFor(Math.floor(run.at));
+        const ahead = this.pixelFor(Math.ceil(run.at));
+        const part = run.at - Math.floor(run.at);
+        this.view.setPosition(behind.x + (ahead.x - behind.x) * part, behind.y + (ahead.y - behind.y) * part);
+      };
+      await this.animator.tween(run, { at: 0, onUpdate: follow }, Math.min(BACK_MAX_MS, from * BACK_STEP_MS), 'Linear');
+      const start = this.pixelFor(0);
+      this.view.setPosition(start.x, start.y);
+    }
+    const home = this.pixelFor(IN_YARD);
+    this.baseScale = YARD_SCALE;
+    await this.animator.tween(this.view, { x: home.x, y: home.y, scale: YARD_SCALE }, 220);
+    this.rest(home.y);
   }
 
   // Quick blink, used when this token is captured.
