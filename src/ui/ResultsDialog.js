@@ -68,7 +68,7 @@ export class ResultsDialog {
       if (after === undefined) fit(g.name.maxWidth, name);
       else {
         const you = write(0, Y(y + g.name.y), `${YOU}${after}`.trim(), g.name.size, '#ffe23a', 0);
-        const space = g.name.size * 0.3; // the font gives a leading space no width
+        const space = g.name.size * 0.6; // the font gives a leading space no width
         fit(g.name.maxWidth - space, name, you);
         you.setX(name.x + name.width * name.scaleX + space * k * name.scaleX);
       }
