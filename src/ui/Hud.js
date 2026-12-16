@@ -14,6 +14,17 @@ function iconButton(scene, textureKey, spot, onClick, shiftX = 0) {
 const ICON_SHIFT = 20; // Restart is moved this far left, and Menu this far right (layout pixels), further out towards the edges
 const ICON_TO_PILL = 1.47; // the icon's side, against the height of the button it replaces
 
+// The Chat button of an online game is a picture too (img/buttons/chat-button.png): wider than tall, as tall as the icons beside it.
+// It takes Restart's place, but never sticks out past the screen's edge.
+function chatPicture(scene, spot, onClick) {
+  if (!scene.textures?.exists?.('btn-chat')) return null;
+  const height = spot.h * ICON_TO_PILL;
+  const width = Math.min(height * CHAT_ASPECT, spot.w * 1.25);
+  const x = Math.max(width / 2 + 6, spot.x - ICON_SHIFT);
+  return new ImageButton(scene, x, spot.y, { textureKey: 'btn-chat', tileW: width, tileH: height, cellH: height, onClick });
+}
+const CHAT_ASPECT = 480 / 212; // width / height of chat-button-small.png
+
 // Heads-up display: title, Restart/Menu buttons and the status line.
 // Everything is placed from the layout, so it adapts to portrait and landscape screens.
 export class Hud {
@@ -23,7 +34,8 @@ export class Hud {
     const { hud } = layout;
     addText(scene, hud.title.x, hud.title.y, 'LUDO', { fontSize: `${hud.title.font}px`, color: '#ffffff' }).setOrigin(0.5);
     if (onChat) {
-      this.chatButton = new Button(scene, hud.restart.x, hud.restart.y, { label: 'Chat', color: UI.info, width: hud.restart.w, height: hud.restart.h, fontSize: hud.restart.font, onClick: onChat });
+      this.chatButton = chatPicture(scene, hud.restart, onChat)
+        ?? new Button(scene, hud.restart.x, hud.restart.y, { label: 'Chat', color: UI.info, width: hud.restart.w, height: hud.restart.h, fontSize: hud.restart.font, onClick: onChat });
     } else {
       this.restartButton = iconButton(scene, 'btn-restart', hud.restart, onRestart, -ICON_SHIFT)
         ?? new Button(scene, hud.restart.x, hud.restart.y, { label: 'Restart', color: UI.neutral, width: hud.restart.w, height: hud.restart.h, fontSize: hud.restart.font, onClick: onRestart });

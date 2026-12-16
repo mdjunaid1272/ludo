@@ -4,6 +4,7 @@ import localUrl from '../../img/buttons/Local-multiplayer.png';
 import onlineUrl from '../../img/buttons/play-online.png';
 import menuButtonUrl from '../../img/buttons/menu-button-small.png'; // 256 px copies of menu-button.png and restart-button.png (tools/shrinkImage.mjs)
 import restartButtonUrl from '../../img/buttons/restart-button-small.png';
+import chatButtonUrl from '../../img/buttons/chat-button-small.png'; // chat-button.png with its empty margin cut off, 480 px wide
 import backButtonUrl from '../../img/buttons/back-button-small.png'; // 640 px copies of back-button.png, cancel-button.png and reset-button.png
 import cancelButtonUrl from '../../img/buttons/cancel-button-small.png';
 import resetButtonUrl from '../../img/buttons/reset-button-small.png';
@@ -66,6 +67,7 @@ export const MENU_BUTTON_IMAGES = [
   { key: 'btn-settings', url: settingsUrl },
   { key: 'btn-menu', url: menuButtonUrl }, // the Menu and Restart buttons of the game screen
   { key: 'btn-restart', url: restartButtonUrl },
+  { key: 'btn-chat', url: chatButtonUrl }, // the Chat button of an online game
   { key: 'btn-back', url: backButtonUrl }, // the Back, Cancel and Reset defaults buttons (see BUTTON_PICTURES)
   { key: 'btn-cancel', url: cancelButtonUrl },
   { key: 'btn-reset', url: resetButtonUrl },
