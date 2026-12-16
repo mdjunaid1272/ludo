@@ -8,6 +8,10 @@ import { CHAT_BOARD, CHAT_BOARD_MADE_WIDTH } from '../src/config/chatBoard.js';
 import { PROFILE_BOARD, PROFILE_BOARD_MADE_WIDTH, PROFILE_ERASE, PROFILE_HOLE } from '../src/config/profileBoard.js';
 import { LOBBY_MADE_WIDTH, LOBBY_PILL, LOBBY_PLAYER_ROW, LOBBY_ROW_COLOURS, LOBBY_SEARCH_ROW, LOBBY_SOURCE, lobbyRowFile } from '../src/config/lobbyBoard.js';
 import { MISSING_DIE_PIP, SETTINGS_BOARD, SETTINGS_BOARD_MADE_WIDTH } from '../src/config/settingsBoard.js';
+import {
+  RESULTS_BUTTON_CROPS, RESULTS_COUNTS, RESULTS_FRAME_CROP, RESULTS_FRAME_SOURCE, RESULTS_MADE_WIDTH, RESULTS_MOCKUP_SOURCE, RESULTS_ROW_CROPS,
+  resultsFrameExtra, resultsFrameFile, resultsRowFile,
+} from '../src/config/resultsBoard.js';
 import { decodePng, downscale, encodePng } from './png.mjs';
 
 // Prepares the pictures in img/elements for the game (npm run build:elements). The originals stay as they are; the game loads
@@ -24,6 +28,7 @@ import { decodePng, downscale, encodePng } from './png.mjs';
 //   settings-board.png   the Settings screen's board from img/UI boards, cut and scaled (src/config/settingsBoard.js), with the right die's missing fifth spot painted in
 //   pick-board.png, pick-board-local.png   the colour step's boards of Player vs Computer and Local Multiplayer from img/UI boards, cut and
 //                    scaled; Player vs Computer's without the digit of "2 players" (src/config/pickBoard.js)
+//   results-*.png    the Final Results dialog: the frame at three heights, the rows and the buttons (src/config/resultsBoard.js)
 //   dice.png         the six faces of the die from dice-sheet.png, in a sheet of 3 x 2 cells of 128 px (faces 1 2 3 on the top row, 4 5 6 below),
 //                    each cropped to the die and made the same size, centred in its cell
 //   ../tokens/token-<colour>.png   the four pieces (from Red, Yellow, Blue, Green in img/tokens), cropped to the piece and made small, keeping their shape
@@ -322,6 +327,172 @@ function buildPickBoard({ source, name, crop: { x, y, w, h }, digitBox }) {
   write(name, downscale({ width: w, height: h, pixels: crop }, PICK_BOARD_MADE_WIDTH / w));
 }
 
+// --- the final results -------------------------------------------------------------------------------------------------
+const RESULTS_SCALE = RESULTS_MADE_WIDTH / RESULTS_FRAME_CROP.w;
+const BEADS = { y0: 301, y1: 727, count: 4 }; // four whole beads of the frame's sides, in the original
+const MIDDLE = { y0: 330, y1: 800 }; // the plain purple between the ribbon and the bottom corners' leaves
+const SIDE_WIDTH = 140; // the border's columns, from either edge of the original
+
+// The frame made `extra` rows taller: the sides get more beads (squeezed a little to come out whole) and the purple is stretched.
+function tallFrame(src, extra) {
+  const { w, h } = RESULTS_FRAME_CROP;
+  const pixels = Buffer.alloc(w * (h + extra) * 4);
+  const bead = (BEADS.y1 - BEADS.y0) / BEADS.count;
+  const beads = BEADS.count + Math.round(extra / bead);
+  const newBead = (BEADS.y1 - BEADS.y0 + extra) / beads;
+  const fromSide = (y) => {
+    if (y < BEADS.y0) return y;
+    if (y >= BEADS.y1 + extra) return y - extra;
+    const along = (y - BEADS.y0) / newBead;
+    return BEADS.y0 + ((Math.floor(along) % BEADS.count) + (along % 1)) * bead;
+  };
+  const fromMiddle = (y) => {
+    if (y < MIDDLE.y0) return y;
+    if (y >= MIDDLE.y1 + extra) return y - extra;
+    return MIDDLE.y0 + ((y - MIDDLE.y0) * (MIDDLE.y1 - MIDDLE.y0)) / (MIDDLE.y1 - MIDDLE.y0 + extra);
+  };
+  for (let y = 0; y < h + extra; y++) {
+    for (let col = 0; col < w; col++) {
+      const x = RESULTS_FRAME_CROP.x + col;
+      const side = x < SIDE_WIDTH || x >= src.width - SIDE_WIDTH;
+      const from = Math.min(h - 1, Math.floor(extra ? (side ? fromSide : fromMiddle)(y) : y));
+      src.pixels.copy(pixels, (y * w + col) * 4, (from * src.width + x) * 4, (from * src.width + x) * 4 + 4);
+    }
+  }
+  return { width: w, height: h + extra, pixels };
+}
+
+function cutRect(src, { x, y, w, h }) {
+  const pixels = Buffer.alloc(w * h * 4);
+  for (let row = 0; row < h; row++) src.pixels.copy(pixels, row * w * 4, ((y + row) * src.width + x) * 4, ((y + row) * src.width + x + w) * 4);
+  return { width: w, height: h, pixels };
+}
+
+// Makes everything outside the rounded rectangle see-through (the mockup's purple round a row or button).
+function roundCorners({ width, height, pixels }, radius) {
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const dx = Math.max(radius - x - 0.5, 0, x + 0.5 - (width - radius));
+      const dy = Math.max(radius - y - 0.5, 0, y + 0.5 - (height - radius));
+      const cover = Math.max(0, Math.min(1, radius - Math.hypot(dx, dy) + 0.5));
+      pixels[(y * width + x) * 4 + 3] = Math.round(pixels[(y * width + x) * 4 + 3] * cover);
+    }
+  }
+}
+
+// Paints a box over with its own background: each row runs from the colour just left of it to the colour just right of it.
+function paintOut({ width, pixels }, { x0, y0, x1, y1 }) {
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const t = (x - x0 + 1) / (x1 - x0 + 2);
+      for (let c = 0; c < 3; c++) {
+        pixels[(y * width + x) * 4 + c] = Math.round(pixels[(y * width + x0 - 1) * 4 + c] * (1 - t) + pixels[(y * width + x1 + 1) * 4 + c] * t);
+      }
+    }
+  }
+}
+
+// Covers the digit on a coin with a plain disc that shades from the coin's colour above the digit to its colour below.
+function blankCoin({ width, pixels }, { x, y, r }) {
+  const above = [...pixels.subarray(((y - r) * width + x) * 4, ((y - r) * width + x) * 4 + 3)];
+  const below = [...pixels.subarray(((y + r) * width + x) * 4, ((y + r) * width + x) * 4 + 3)];
+  for (let dy = -r; dy <= r; dy++) {
+    for (let dx = -r; dx <= r; dx++) {
+      const cover = Math.max(0, Math.min(1, r - Math.hypot(dx, dy)));
+      const at = ((y + dy) * width + x + dx) * 4;
+      const t = (dy + r) / (2 * r);
+      for (let c = 0; c < 3; c++) pixels[at + c] = Math.round(pixels[at + c] * (1 - cover) + (above[c] * (1 - t) + below[c] * t) * cover);
+    }
+  }
+}
+
+// The little cup beside the place, lifted off the blue row: everything in its box that is not the panel's blue.
+function liftCup(row, { x0, y0, x1, y1 }) {
+  const cup = [];
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const at = (y * row.width + x) * 4;
+      const cover = Math.max(0, Math.min(1, (row.pixels[at] - row.pixels[at + 2] + 40) / 40));
+      if (cover) cup.push({ x, y, cover, rgb: [row.pixels[at], row.pixels[at + 1], row.pixels[at + 2]] });
+    }
+  }
+  return cup;
+}
+
+function stamp({ width, pixels }, cup) {
+  for (const { x, y, cover, rgb } of cup) {
+    const at = (y * width + x) * 4;
+    for (let c = 0; c < 3; c++) pixels[at + c] = Math.round(pixels[at + c] * (1 - cover) + rgb[c] * cover);
+  }
+}
+
+// Turns the colours round the colour circle; with `tint`, the pale pixels (the silver medal) inside `medal` become bronze or pewter.
+function recolour({ width, pixels }, degrees, medal, tint) {
+  for (let at = 0; at < pixels.length; at += 4) {
+    const [r, g, b] = [pixels[at], pixels[at + 1], pixels[at + 2]];
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    const x = (at / 4) % width;
+    const y = Math.floor(at / 4 / width);
+    if (x >= medal.x0 && x <= medal.x1 && y >= medal.y0 && y <= medal.y1 && d < max * 0.45 && max > 90) {
+      for (let c = 0; c < 3; c++) pixels[at + c] = Math.min(255, Math.round(pixels[at + c] * tint[c]));
+      continue;
+    }
+    if (!d) continue;
+    let hue = max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    hue = (((hue * 60 + degrees) % 360) + 360) % 360;
+    const channel = (n) => {
+      const k = (n + hue / 60) % 6;
+      return Math.round(max - d * Math.max(0, Math.min(k, 4 - k, 1)));
+    };
+    pixels[at] = channel(5);
+    pixels[at + 1] = channel(3);
+    pixels[at + 2] = channel(1);
+  }
+}
+
+function buildResults() {
+  const frame = read(RESULTS_FRAME_SOURCE);
+  for (const count of RESULTS_COUNTS) {
+    const tall = tallFrame(frame, resultsFrameExtra(count));
+    for (let at = 3; at < tall.pixels.length; at += 4) if (tall.pixels[at] < 64) tall.pixels[at] = 0; // faint specks in the margin
+    write(resultsFrameFile(count), downscale(tall, RESULTS_SCALE));
+  }
+
+  const mockup = read(RESULTS_MOCKUP_SOURCE);
+  // the sample picture, name and place are painted out (boxes in pixels of a row), and the cup put back
+  const sample = { x0: 222, y0: 4, x1: 943, y1: 203 };
+  const cup = liftCup(cutRect(mockup, RESULTS_ROW_CROPS[1]), { x0: 438, y0: 102, x1: 515, y1: 170 });
+  const rows = RESULTS_ROW_CROPS.map((crop) => {
+    const row = cutRect(mockup, crop);
+    paintOut(row, sample);
+    return row;
+  });
+  const medal = { x0: 120 - 97, y0: 595 - 569, x1: 312 - 97, y1: 750 - 569 };
+  const extra = [[-80, [1.0, 0.68, 0.42]], [125, [0.72, 0.68, 0.66]]].map(([degrees, tint]) => {
+    const row = { ...rows[1], pixels: Buffer.from(rows[1].pixels) };
+    blankCoin(row, { x: 217 - 97, y: 668 - 569, r: 45 }); // the "2"; the game writes the place's number there
+    recolour(row, degrees, medal, tint);
+    return row;
+  });
+  for (const row of [...rows, ...extra]) stamp(row, cup);
+  [...rows, ...extra].forEach((row, i) => {
+    roundCorners(row, RESULTS_ROW_CROPS[0].radius);
+    write(resultsRowFile(i + 1), downscale(row, RESULTS_SCALE));
+  });
+
+  const { again, home } = RESULTS_BUTTON_CROPS;
+  const button = (name, crop, image) => {
+    roundCorners(image, crop.radius);
+    write(name, downscale(image, RESULTS_SCALE));
+  };
+  button('results-again.png', again, cutRect(mockup, again));
+  button('results-home.png', home, cutRect(mockup, home));
+  const blank = cutRect(mockup, again);
+  paintOut(blank, { x0: 282 - again.x, y0: 846 - again.y, x1: 684 - again.x, y1: 952 - again.y });
+  button('results-blank.png', again, blank);
+}
+
 // --- the die ------------------------------------------------------------------------------------------------------------
 const DIE_CELL = 128; // the size of one face's cell in the made sheet
 const DIE_PX = 118; // the width the die is made, inside its cell
@@ -390,6 +561,7 @@ buildSettingsBoard();
 buildCutBoard(LEAVE_BOARD, LEAVE_BOARD_MADE_WIDTH);
 buildCutBoard(CHAT_BOARD, CHAT_BOARD_MADE_WIDTH);
 buildProfileBoard();
+buildResults();
 buildLobbyRows();
 buildPickBoards();
 buildDice();

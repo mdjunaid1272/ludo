@@ -24,6 +24,16 @@ import boardRedUrl from '../../img/elements/board-red.png';
 import boardYellowUrl from '../../img/elements/board-yellow.png';
 import leaveBoardUrl from '../../img/elements/leave-board.png';
 import chatBoardUrl from '../../img/elements/chat-board.png';
+import resultsFrame2Url from '../../img/elements/results-frame-2.png';
+import resultsFrame3Url from '../../img/elements/results-frame-3.png';
+import resultsFrame4Url from '../../img/elements/results-frame-4.png';
+import resultsRow1Url from '../../img/elements/results-row-1.png';
+import resultsRow2Url from '../../img/elements/results-row-2.png';
+import resultsRow3Url from '../../img/elements/results-row-3.png';
+import resultsRow4Url from '../../img/elements/results-row-4.png';
+import resultsAgainUrl from '../../img/elements/results-again.png';
+import resultsHomeUrl from '../../img/elements/results-home.png';
+import resultsBlankUrl from '../../img/elements/results-blank.png';
 import pickBoardLocalUrl from '../../img/elements/pick-board-local.png';
 import pickBoardOnlineUrl from '../../img/elements/pick-board-online.png';
 import pickBoardUrl from '../../img/elements/pick-board.png';
@@ -110,6 +120,10 @@ export const LOBBY_YOU_IMAGE = 'lobby-you';
 export const PROFILE_BOARD_IMAGE = 'profile-board'; // the Your profile popup (src/config/profileBoard.js)
 export const LEAVE_BOARD_IMAGE = 'leave-board';
 export const CHAT_BOARD_IMAGE = 'chat-board'; // the "Leave game?" question (src/config/leaveBoard.js)
+// The Final Results dialog (src/config/resultsBoard.js): the frame by number of players, the rows by finishing position, the buttons.
+export const RESULTS_FRAME_IMAGES = { 2: 'results-frame-2', 3: 'results-frame-3', 4: 'results-frame-4' };
+export const RESULTS_ROW_IMAGES = ['results-row-1', 'results-row-2', 'results-row-3', 'results-row-4'];
+export const RESULTS_BUTTON_IMAGES = { again: 'results-again', home: 'results-home', blank: 'results-blank' };
 export const PICK_BOARD_IMAGES = { computer: 'pick-board', local: 'pick-board-local', online: 'pick-board-online' }; // the colour steps (src/config/pickBoard.js)
 export const tokenImageKey = (colorId) => `token-${colorId}`;
 export const ELEMENT_IMAGES = [
@@ -120,6 +134,13 @@ export const ELEMENT_IMAGES = [
   { key: LEAVE_BOARD_IMAGE, url: leaveBoardUrl },
   { key: CHAT_BOARD_IMAGE, url: chatBoardUrl },
   { key: PROFILE_BOARD_IMAGE, url: profileBoardUrl },
+  { key: RESULTS_FRAME_IMAGES[2], url: resultsFrame2Url },
+  { key: RESULTS_FRAME_IMAGES[3], url: resultsFrame3Url },
+  { key: RESULTS_FRAME_IMAGES[4], url: resultsFrame4Url },
+  ...[resultsRow1Url, resultsRow2Url, resultsRow3Url, resultsRow4Url].map((url, i) => ({ key: RESULTS_ROW_IMAGES[i], url })),
+  { key: RESULTS_BUTTON_IMAGES.again, url: resultsAgainUrl },
+  { key: RESULTS_BUTTON_IMAGES.home, url: resultsHomeUrl },
+  { key: RESULTS_BUTTON_IMAGES.blank, url: resultsBlankUrl },
   { key: LOBBY_ROW_IMAGES.red, url: lobbyRedUrl },
   { key: LOBBY_ROW_IMAGES.green, url: lobbyGreenUrl },
   { key: LOBBY_ROW_IMAGES.yellow, url: lobbyYellowUrl },
