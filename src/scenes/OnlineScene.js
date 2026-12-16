@@ -82,20 +82,17 @@ export class OnlineScene extends Phaser.Scene {
 
   // --- navigation --------------------------------------------------------------------------------
 
-  // Where to go once connected: back into the room you are in, straight to what the splash button asked for, or
-  // (if this browser has a saved seat to offer, or nothing was asked) the choice screen.
+  // Where to go once connected: back into the room you are in, or straight to what the splash button asked for. There is no screen of
+  // choices in between, also when this browser still remembers a room from an earlier game.
   landing() {
     if (this.session.inRoom) return this.show('lobby');
-    const intent = this.intent;
-    this.intent = null;
-    if (intent && !this.session.savedSeat()) {
-      if (intent === 'friends') return this.show('friends');
+    if (this.intent === 'friends') return this.show('friends');
+    if (this.intent === 'play') {
       this.show('finding');
       return this.findMatch();
     }
-    return this.show('home');
+    return this.goMenu();
   }
-
   startConnecting() {
     this.show('connecting');
     this.session
@@ -133,7 +130,7 @@ export class OnlineScene extends Phaser.Scene {
     if (status === 'reconnecting') this.toast.hold('Connection lost. Reconnecting...');
     else if (status === 'connected' && this.wasReconnecting) {
       this.toast.show('Reconnected');
-      if (this.screen === 'connecting') this.show('home');
+      if (this.screen === 'connecting') this.landing();
     } else if (status === 'failed' && this.screen !== 'connecting' && this.screen !== 'failed') {
       this.toast.clear();
       this.show('failed');
@@ -144,7 +141,7 @@ export class OnlineScene extends Phaser.Scene {
   onError({ code, message }) {
     this.busy = false;
     this.toast.show(FRIENDLY[code] ?? message ?? 'Something went wrong.');
-    if (code === 'bad_token' || code === 'replaced' || this.screen === 'finding') this.show('home');
+    if (code === 'bad_token' || code === 'replaced' || this.screen === 'finding') this.show('stopped');
   }
 
   // --- building screens --------------------------------------------------------------------------
@@ -213,24 +210,17 @@ export class OnlineScene extends Phaser.Scene {
     this.stack([{ label: 'Cancel', color: UI.neutral, onClick: () => this.goMenu() }]);
   }
 
-  build_home() {
-    this.header('Choose how to play');
-    const saved = this.session.savedSeat();
-    const items = [
-      { label: 'Play online', color: COLORS.green, onClick: () => this.findMatch() },
-      { label: 'With friends', color: COLORS.blue, onClick: () => this.show('friends') },
-    ];
-    if (saved) items.push({ label: `Rejoin room ${saved.code}`, color: UI.accent, onClick: () => this.rejoin() });
-    items.push({ label: 'Back', color: UI.neutral, onClick: () => this.goMenu() });
-    this.stack(items);
+  // The server ended it (the search was refused, or the seat is gone); the message is in the toast.
+  build_stopped() {
+    this.header('Could not continue');
+    this.stack([{ label: 'Back', color: UI.neutral, onClick: () => this.goMenu() }]);
   }
-
   // "Play online": starts searching at once for a 4-player match with other people; computers fill the empty seats
   // after 20 seconds.
   findMatch() {
     if (this.busy) return;
     this.busy = true;
-    // The colour from the popup; from the choice screen (saved seat) there is none, so the colour used last time.
+    // The colour from the popup; if there is none, the colour used last time.
     this.session.quick(PLAY_ONLINE_SIZE, this.wantedColor ?? settingsStore.load().humanColor);
   }
 
@@ -241,14 +231,6 @@ export class OnlineScene extends Phaser.Scene {
       { label: 'Join with a code', color: COLORS.blue, onClick: () => this.openJoin() },
       { label: 'Back', color: UI.neutral, onClick: () => this.goMenu() },
     ]);
-  }
-
-  rejoin() {
-    this.busy = true;
-    if (!this.session.rejoin()) {
-      this.busy = false;
-      this.toast.show('Could not rejoin.');
-    }
   }
 
   build_create() {
