@@ -4,6 +4,8 @@ import localUrl from '../../img/buttons/Local-multiplayer.png';
 import onlineUrl from '../../img/buttons/play-online.png';
 import menuButtonUrl from '../../img/buttons/menu-button-small.png'; // 256 px copies of menu-button.png and restart-button.png (tools/shrinkImage.mjs)
 import restartButtonUrl from '../../img/buttons/restart-button-small.png';
+import createRoomUrl from '../../img/buttons/create-room-button-small.png'; // the two buttons of img/UI boards/Glossy Game Room Buttons.png, cut apart, 880 px wide
+import joinCodeUrl from '../../img/buttons/join-code-button-small.png';
 import chatButtonUrl from '../../img/buttons/chat-button-small.png'; // chat-button.png with its empty margin cut off, 480 px wide
 import backButtonUrl from '../../img/buttons/back-button-small.png'; // 640 px copies of back-button.png, cancel-button.png and reset-button.png
 import cancelButtonUrl from '../../img/buttons/cancel-button-small.png';
@@ -74,6 +76,8 @@ export const MENU_BUTTON_IMAGES = [
   { key: 'btn-reset', url: resetButtonUrl },
   { key: 'btn-save', url: saveButtonUrl },
   { key: 'btn-start', url: startButtonUrl },
+  { key: 'btn-create-room', url: createRoomUrl }, // the With Friends screen
+  { key: 'btn-join-code', url: joinCodeUrl },
   { key: 'btn-color-red', url: redColorUrl },
   { key: 'btn-color-green', url: greenColorUrl },
   { key: 'btn-color-yellow', url: yellowColorUrl },
@@ -82,6 +86,7 @@ export const MENU_BUTTON_IMAGES = [
 
 // A text button whose label is one of these shows the picture instead (the label, lower-cased, is the key).
 export const BUTTON_PICTURES = { back: 'btn-back', cancel: 'btn-cancel', 'reset defaults': 'btn-reset', save: 'btn-save', start: 'btn-start',
+  'create a room': 'btn-create-room', 'join with a code': 'btn-join-code',
   red: 'btn-color-red', green: 'btn-color-green', yellow: 'btn-color-yellow', blue: 'btn-color-blue' };
 
 // The board, the four pieces and the wooden background (img/elements, made by tools/buildElements.mjs). If one is missing the

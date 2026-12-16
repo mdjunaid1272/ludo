@@ -52,6 +52,8 @@ describe('buttons labelled Back, Cancel or Reset defaults', () => {
       green: 'btn-color-green',
       yellow: 'btn-color-yellow',
       blue: 'btn-color-blue',
+      'create a room': 'btn-create-room',
+      'join with a code': 'btn-join-code',
     });
   });
 

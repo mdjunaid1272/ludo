@@ -8,6 +8,8 @@ import { UI } from '../ui/theme.js';
 // stones round them), and the widest it may get against the button's width.
 const PICTURE_HEIGHT = 1.5;
 const PICTURE_MAX_WIDTH = 1.1;
+// A long picture without leaves round it (Create a room, Join with a code) stays inside the button's width, so it does not touch the next one.
+const LONG_PICTURE = 4; // width / height from which a picture counts as long
 
 // A rounded, clickable button with hover/press feedback. Can be re-labelled, re-coloured
 // and disabled after creation. A button labelled Back, Cancel or Reset defaults (no sublabel) shows that button's picture
@@ -58,7 +60,8 @@ export class Button extends Phaser.GameObjects.Container {
       const picture = this.owner.add.image(0, 0, key);
       const aspect = picture.width / picture.height;
       let h = this.h * PICTURE_HEIGHT;
-      if (h * aspect > this.w * PICTURE_MAX_WIDTH) h = (this.w * PICTURE_MAX_WIDTH) / aspect;
+      const widest = this.w * (aspect > LONG_PICTURE ? 1 : PICTURE_MAX_WIDTH);
+      if (h * aspect > widest) h = widest / aspect;
       picture.setDisplaySize(h * aspect, h).setAlpha(this.enabled ? 1 : 0.5);
       this.add(picture);
       this.bringToTop?.(this.bg); // the ring of a marked choice lies over the picture
