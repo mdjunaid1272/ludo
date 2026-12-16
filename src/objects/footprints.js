@@ -1,6 +1,6 @@
 import { CELL, UI_DEPTH } from '../config/constants.js';
 
-// The prints a piece leaves behind as it walks: a round mark on each cell it steps off, a ring with a dot in the middle in its
+// The prints a piece leaves behind as it walks: a round mark on each cell it steps off, a filled circle in its
 // colour, with a light rim (so it shows on white tiles and coloured lanes alike). They fade away by themselves.
 
 const RADIUS = CELL * 0.2;
@@ -13,10 +13,8 @@ const darker = (color) => {
 };
 
 function drawPrint(g, color) {
-  g.lineStyle(7, 0xffffff, 0.9).strokeCircle(0, 0, RADIUS);
-  g.lineStyle(4, darker(color), 1).strokeCircle(0, 0, RADIUS);
-  g.fillStyle(0xffffff, 0.9).fillCircle(0, 0, RADIUS * 0.5);
-  g.fillStyle(darker(color), 1).fillCircle(0, 0, RADIUS * 0.34);
+  g.fillStyle(0xffffff, 0.9).fillCircle(0, 0, RADIUS + 3);
+  g.fillStyle(darker(color), 1).fillCircle(0, 0, RADIUS);
 }
 
 // One print where the step from `from` to `to` ({x, y}) began.
