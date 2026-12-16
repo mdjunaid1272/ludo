@@ -108,7 +108,7 @@ describe('your colour in the bottom left corner', () => {
         return () => g;
       },
     });
-    drawBoard({ add: { graphics: () => g } }, { makeText: () => ({ setOrigin() { return this; } }) });
+    drawBoard({ add: { graphics: () => g } });
     const corner = (id) => yards[PLAYERS.find((p) => p.id === id).color];
     const bottomLeft = PLAYER_IDS.filter((id) => corner(id) && inBottomLeft({ x: corner(id).x + 3 * CELL, y: corner(id).y + 3 * CELL }));
     expect(bottomLeft).toEqual([color]);

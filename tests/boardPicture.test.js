@@ -118,7 +118,6 @@ describe('tokens in the yards of the picture', () => {
 // A recording stand-in for a scene that has the board pictures loaded.
 function pictureScene({ withPicture = true } = {}) {
   const images = [];
-  const labels = [];
   const g = new Proxy({}, { get: () => () => g });
   const scene = {
     textures: { exists: (key) => withPicture && Object.values(BOARD_IMAGES).includes(key) },
@@ -131,13 +130,13 @@ function pictureScene({ withPicture = true } = {}) {
       },
     },
   };
-  return { scene, images, labels, makeText: (_s, _x, _y, label) => (labels.push(label), { setOrigin() { return this; } }) };
+  return { scene, images };
 }
 
 describe('drawBoard with the picture', () => {
   it('puts the picture on the board, a little bigger than the grid and in the middle', () => {
-    const { scene, images, makeText } = pictureScene();
-    drawBoard(scene, { makeText });
+    const { scene, images } = pictureScene();
+    drawBoard(scene);
     expect(images).toHaveLength(1);
     const shown = (BOARD * PICTURE_CELLS) / 15;
     expect(images[0].size).toEqual([shown, shown]);
@@ -149,22 +148,16 @@ describe('drawBoard with the picture', () => {
     for (const seat of PLAYER_IDS) {
       for (const mine of PLAYER_IDS) {
         setBoardRotation(turnsToBottomLeft(seat));
-        const { scene, images, makeText } = pictureScene();
-        drawBoard(scene, { makeText, palette: makePalette(perspectiveColors({ seat, preferred: mine, seats: PLAYER_IDS })) });
+        const { scene, images } = pictureScene();
+        drawBoard(scene, { palette: makePalette(perspectiveColors({ seat, preferred: mine, seats: PLAYER_IDS })) });
         expect(images[0].key).toBe(BOARD_IMAGES[mine]);
       }
     }
   });
 
-  it('still writes each yard\'s name (in the colour this screen paints the seat in)', () => {
-    const { scene, labels, makeText } = pictureScene();
-    drawBoard(scene, { makeText, palette: makePalette({ red: 'blue', blue: 'red' }) });
-    expect(labels).toEqual(['BLUE', 'GREEN', 'YELLOW', 'RED']);
-  });
-
   it('falls back to drawing the board with shapes when the picture is not loaded', () => {
-    const { scene, images, makeText } = pictureScene({ withPicture: false });
-    drawBoard(scene, { makeText });
+    const { scene, images } = pictureScene({ withPicture: false });
+    drawBoard(scene);
     expect(images).toHaveLength(0);
   });
 });

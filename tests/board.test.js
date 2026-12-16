@@ -16,9 +16,7 @@ function recordDrawing() {
       return () => g;
     },
   });
-  // The yard names are drawn with the picture font, which needs a real Phaser scene; here they are stand-ins.
-  const makeText = () => ({ setOrigin() { return this; } });
-  drawBoard({ add: { graphics: () => g } }, { makeText });
+  drawBoard({ add: { graphics: () => g } });
   return fills;
 }
 

@@ -79,10 +79,9 @@ describe('makePalette', () => {
   });
 });
 
-// A recording stand-in for a Phaser scene: remembers every filled rectangle and the label texts.
+// A recording stand-in for a Phaser scene: remembers every filled rectangle.
 function paint(palette) {
   const fills = [];
-  const labels = [];
   let color = null;
   const g = new Proxy({}, {
     get: (_, name) => {
@@ -91,12 +90,12 @@ function paint(palette) {
       return () => g;
     },
   });
-  drawBoard({ add: { graphics: () => g } }, { palette, makeText: (_s, _x, _y, label) => (labels.push(label), { setOrigin() { return this; } }) });
-  return { fills, labels };
+  drawBoard({ add: { graphics: () => g } }, { palette });
+  return { fills };
 }
 
 describe('drawing the board with a perspective palette', () => {
-  it('paints each yard, home lane and name in the display colour, and leaves the positions alone', () => {
+  it('paints each yard, and home lane in the display colour, and leaves the positions alone', () => {
     const palette = makePalette({ red: 'blue', blue: 'red' });
     const mine = paint(palette);
     const plain = paint(makePalette());
@@ -110,8 +109,6 @@ describe('drawing the board with a perspective palette', () => {
     expect(yard(mine.fills, 'red')).toBe(COLORS.blue);
     expect(yard(mine.fills, 'blue')).toBe(COLORS.red);
     expect(yard(mine.fills, 'green')).toBe(COLORS.green);
-    expect(mine.labels).toEqual(['BLUE', 'GREEN', 'YELLOW', 'RED']); // the yard of the red seat is named BLUE on this screen
-    expect(plain.labels).toEqual(['RED', 'GREEN', 'YELLOW', 'BLUE']);
   });
 });
 

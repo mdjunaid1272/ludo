@@ -30,7 +30,7 @@ function stripScene({ strips = true } = {}) {
       },
     },
   };
-  return { scene, images, makeText: () => ({ setOrigin() { return this; } }) };
+  return { scene, images };
 }
 
 const withLayout = (width, height, run) => {
@@ -47,8 +47,8 @@ describe('the water of the board artwork above and below the board', () => {
   it('is drawn above and below the board picture on a tall screen, as wide as the picture and not squashed', () => {
     withLayout(720, 1500, () => {
       expect(layout.orientation).toBe('portrait');
-      const { scene, images, makeText } = stripScene();
-      drawBoard(scene, { makeText });
+      const { scene, images } = stripScene();
+      drawBoard(scene);
       const [board, top, bottom] = images;
       expect([board.key, top.key, bottom.key]).toEqual([BOARD_IMAGE, BOARD_TOP_IMAGE, BOARD_BOTTOM_IMAGE]); // after the board: drawn over its margin
       const shown = (BOARD * PICTURE_CELLS) / 15;
@@ -67,13 +67,13 @@ describe('the water of the board artwork above and below the board', () => {
   it('is left out on a wide screen, and when its pictures are not loaded', () => {
     withLayout(1400, 700, () => {
       expect(layout.orientation).toBe('landscape');
-      const { scene, images, makeText } = stripScene();
-      drawBoard(scene, { makeText });
+      const { scene, images } = stripScene();
+      drawBoard(scene);
       expect(images.map((i) => i.key)).toEqual([BOARD_IMAGE]);
     });
     withLayout(720, 1500, () => {
-      const { scene, images, makeText } = stripScene({ strips: false });
-      drawBoard(scene, { makeText });
+      const { scene, images } = stripScene({ strips: false });
+      drawBoard(scene);
       expect(images.map((i) => i.key)).toEqual([BOARD_IMAGE]);
     });
   });

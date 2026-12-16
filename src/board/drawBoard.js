@@ -3,7 +3,6 @@ import { CELL, COLORS, PLAYERS } from '../config/constants.js';
 import { BOARD, layout } from '../config/layout.js';
 import { HOME_LANE_CELLS, PLAYER_IDS, START_INDEX, TRACK_CELLS, YARD_CORNER, YARD_SLOTS } from '../game/path.js';
 import { IDENTITY_PALETTE } from '../config/palette.js';
-import { addText } from '../ui/SpriteText.js';
 import { getBoardRotation, gridRect, gridToPixel, rotateVector, turnsToBottomLeft } from './geometry.js';
 import { BOARD_MARGIN_CELLS, PICTURE_CELLS } from '../config/boardPicture.js';
 
@@ -44,10 +43,10 @@ function drawBoardPicture(scene, palette) {
 
 // Draws a static 15x15 Ludo board: four yards, cross-shaped track, home column and centre. The board may be turned in
 // quarter turns (see geometry.js): everything here is placed through the grid helpers, so the turn is applied to it all.
-// Yards of colours that are not playing (activePlayers) are dimmed. The palette says which colour and name each seat is
+// Yards of colours that are not playing (activePlayers) are dimmed. The palette says which colour each seat is
 // painted in on this screen (online games show everybody's own choice, see game/perspective.js); positions never change.
-export function drawBoard(scene, { activePlayers = PLAYERS.map((p) => p.id), makeText = addText, palette = IDENTITY_PALETTE } = {}) {
-  const textured = drawBoardPicture(scene, palette); // the picture draws the cells, yards and centre; the code only adds names and dimming
+export function drawBoard(scene, { activePlayers = PLAYERS.map((p) => p.id), palette = IDENTITY_PALETTE } = {}) {
+  const textured = drawBoardPicture(scene, palette); // the picture draws the cells, yards and centre; the code only adds dimming
   const g = scene.add.graphics();
   const fillCells = (col, row, w = 1, h = 1) => {
     const r = gridRect(col, row, w, h);
@@ -84,9 +83,6 @@ export function drawBoard(scene, { activePlayers = PLAYERS.map((p) => p.id), mak
       g.fillStyle(0x1b1f2a, 0.6);
       fillCells(corner, row, 6, 6);
     }
-    // The name sits on the top edge of the yard as it appears on screen (at a quarter turn the grid's top edge would be a side).
-    const yard = gridRect(corner, row, 6, 6);
-    makeText(scene, yard.x + yard.w / 2, yard.y + CELL * 0.5, p.label, { fontSize: '20px', color: '#ffffff' }).setOrigin(0.5);
   }
 
   if (textured) return g;
