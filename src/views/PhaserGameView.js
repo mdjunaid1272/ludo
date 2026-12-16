@@ -32,7 +32,7 @@ export class PhaserGameView {
   // winner dialog. Names belong to seats, so every screen shows the same name for a seat whatever colour it paints it in.
   constructor(scene, animator, state, {
     onRoll, onPick, onRestartRequest, onMenuRequest, onPlayAgain, onExit,
-    computers = [], vsComputer = false, you = null, endButtons = null, restartEnabled = true, avatars = {}, palette = IDENTITY_PALETTE, names = null, pauseOnFinish = true, onChat = null, onGameWon = null,
+    computers = [], vsComputer = false, you = null, endButtons = null, restartEnabled = true, avatars = {}, palette = IDENTITY_PALETTE, names = null, pauseOnFinish = true, onChat = null,
   }) {
     this.scene = scene;
     this.palette = palette; // how each seat is painted on this screen (online: everybody's own choice of colour)
@@ -48,7 +48,6 @@ export class PhaserGameView {
     this.avatarKeys = avatars;
     this.pauseOnFinish = pauseOnFinish; // true: the game waits for Continue after somebody finishes; online it cannot wait
     this.endButtons = endButtons;
-    this.onGameWon = onGameWon; // (winning seat) => void, when the final results are shown
 
     this.hud = new Hud(scene, { onRestart: onRestartRequest, onMenu: onMenuRequest, restartEnabled, onChat });
     this.tokens = new TokenSet(scene, animator, state.players, palette);
@@ -335,7 +334,6 @@ export class PhaserGameView {
 
   // Every position is decided: confetti, then the final results with everybody in finishing order. `player` is the winner (1st).
   async showWinner(player) {
-    this.onGameWon?.(player);
     this.finish?.close(); // a "finished" popup that is still up
     this.showRanks(this.state.rankings);
     audio.play('win');
