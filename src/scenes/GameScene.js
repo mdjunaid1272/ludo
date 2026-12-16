@@ -22,6 +22,7 @@ import { addBackground } from '../ui/background.js';
 import { LeaveDialog } from '../ui/LeaveDialog.js';
 import { Modal } from '../ui/Modal.js';
 import { ReactionPanel } from '../ui/ReactionPanel.js';
+import { levelStore } from '../config/levelStore.js';
 import { Toast } from '../ui/Toast.js';
 import { UI } from '../ui/theme.js';
 import { PhaserGameView } from '../views/PhaserGameView.js';
@@ -36,6 +37,8 @@ const BOT_NO_MOVE_MS = 500;
 // Thin wiring scene: builds the board, creates the game state and view, and connects player input to whatever
 // runs the game. Locally (and against the computer) that is a TurnController; online it is the OnlineGame
 // that keeps in step with the server. All game flow lives in those classes.
+const countedGames = new WeakSet(); // games whose win has been counted
+
 export class GameScene extends Phaser.Scene {
   constructor() {
     super('GameScene');
@@ -115,11 +118,14 @@ export class GameScene extends Phaser.Scene {
       computers,
       palette,
       vsComputer: mode === 'computer',
+      // only a win against the computer raises the level (in local multiplayer everybody shares the device)
+      onGameWon: (winner) => mode === 'computer' && winner === players[0] && this.countWin(),
       // Against the computer your own name is shown under your avatar, and ordinary-looking usernames under the others'
       // (the same ones all game: they come from the avatar seed, which survives a rotated screen).
       ...(mode === 'computer' ? { you: players[0], names: this.botNamesFor(players, avatarSeed) } : {}),
       avatars: assignAvatars(players, avatarSeed, AVATAR_KEYS),
     });
+    this.view = view;
     this.controller = new TurnController(this.state, view, {
       computers,
       chooseMove: (state) => chooseMove(state, settings.difficulty),
@@ -142,6 +148,13 @@ export class GameScene extends Phaser.Scene {
     const names = { [players[0]]: profileStore.name() };
     for (const seat of players.slice(1)) names[seat] = botName(`${seed}:${seat}`, Object.values(names));
     return names;
+  }
+
+  // One more level for winning, once per game (a rotated screen shows the same game's results again).
+  countWin() {
+    if (countedGames.has(this.state)) return;
+    countedGames.add(this.state);
+    this.view.hud.setLevel(levelStore.addWin());
   }
 
   // --- online ------------------------------------------------------------------------------------
@@ -177,6 +190,7 @@ export class GameScene extends Phaser.Scene {
       names: this.namesOf(session.room),
       pauseOnFinish: false, // the others are still playing, so the game cannot wait for this screen
       onChat: () => this.toggleReactions(),
+      onGameWon: (winner) => winner === session.color && this.countWin(),
       avatars: assignAvatars(players, session.code, AVATAR_KEYS), // the room code is the seed: the same avatars on every screen
       restartEnabled: false,
       endButtons: () => [
