@@ -6,7 +6,7 @@ import { IN_YARD, positionFor } from '../game/path.js';
 import { YARD_SCALE } from '../game/tokenLayout.js';
 
 const RADIUS = CELL * 0.34;
-const TALL = CELL * 1.15; // how high the piece's picture is drawn (the characters in img/elements, about one cell wide); the head reaches into the cell above
+const TALL = CELL * 1.28; // how high the piece's picture is drawn (the characters in img/elements, about one cell wide); the head reaches into the cell above
 const FOOT = CELL * 0.38; // how far below the cell's centre the piece stands: its round base then sits in the cell
 const DEPTH_PER_PIXEL = 0.0001; // pieces lower on the screen are drawn in front of those behind them
 
