@@ -1,7 +1,10 @@
+import { CHAT_BOARD_IMAGE } from '../config/assets.js';
+import { CHAT_BOARD, CHAT_BOARD_MADE_WIDTH } from '../config/chatBoard.js';
 import { layout, reactionPanelLayout } from '../config/layout.js';
 import { Button } from '../objects/Button.js';
 import { REACTIONS } from '../online/reactions.js';
-import { popupOut } from '../systems/transitions.js';
+import { audio } from '../systems/audio.js';
+import { popupIn, popupOut } from '../systems/transitions.js';
 import { EMOJI_FONT } from './emojiFont.js';
 import { addText } from './SpriteText.js';
 import { UI } from './theme.js';
@@ -9,7 +12,7 @@ import { UI } from './theme.js';
 const DEPTH = 950;
 
 // The panel opened by the Chat button in an online game: Quick chat (4 messages), Reactions (Laugh, Celebrate) and Emojis
-// (5). Tapping one sends it and closes the panel; tapping outside, Escape or the Chat button again closes it. A group still
+// (5), as the picture of img/UI boards (or, without it, as drawn buttons). Tapping one sends it and closes the panel; tapping outside, Escape or the Chat button again closes it, and so does the picture's X. A group still
 // cooling down (see reactions.js) is shown greyed out.
 //   onPick(reaction)       a reaction from REACTIONS was chosen
 //   cooldownLeft(kind)     milliseconds until a reaction of that kind may be sent again (0 = now)
@@ -21,10 +24,54 @@ export class ReactionPanel {
     this.onClose = onClose;
     this.closed = false;
     this.items = [];
-    const p = reactionPanelLayout(layout);
 
     // A see-through blocker: a tap anywhere outside the panel closes it (and does not reach the board).
     this.add(scene.add.rectangle(layout.width / 2, layout.height / 2, layout.width, layout.height, 0x000000, 0.35).setInteractive()).on('pointerdown', () => this.close());
+    if (scene.textures?.exists?.(CHAT_BOARD_IMAGE)) {
+      this.drawPicture(cooldownLeft);
+      popupIn(scene, this.items);
+    } else {
+      this.drawPlain(cooldownLeft);
+    }
+    this.escape = () => this.close();
+    scene.input.keyboard?.on('keydown-ESC', this.escape);
+    scene.events.once('shutdown', () => this.close({ instant: true }));
+  }
+
+  // The board picture, with a tap area over its X and over each thing that can be sent.
+  drawPicture(cooldownLeft) {
+    const { scene } = this;
+    const k = Math.min((layout.width - 20) / CHAT_BOARD_MADE_WIDTH, (layout.height - 40) / CHAT_BOARD.height);
+    const width = CHAT_BOARD_MADE_WIDTH * k;
+    const height = CHAT_BOARD.height * k;
+    const left = (layout.width - width) / 2;
+    const top = (layout.height - height) / 2;
+    this.add(scene.add.image(layout.width / 2, top, CHAT_BOARD_IMAGE).setOrigin(0.5, 0).setDisplaySize(width, height));
+    // The board itself swallows taps between its buttons (so they do not count as "outside").
+    this.add(scene.add.rectangle(layout.width / 2, top + height / 2, width, height, 0x000000, 0).setInteractive());
+
+    const area = ({ x, y, w, h }, enabled, action) => {
+      const cx = left + x * k;
+      const cy = top + y * k;
+      const shade = this.add(scene.add.graphics());
+      const paint = (color, alpha) => shade.clear().fillStyle(color, alpha).fillRoundedRect(cx - (w * k) / 2, cy - (h * k) / 2, w * k, h * k, 30 * k);
+      if (!enabled) paint(0x000000, 0.55); // cooling down
+      const zone = this.add(scene.add.rectangle(cx, cy, w * k, h * k, 0xffffff, 0.001).setInteractive({ useHandCursor: enabled }));
+      if (!enabled) return;
+      zone.on('pointerover', () => paint(0xffffff, 0.14));
+      zone.on('pointerout', () => shade.clear());
+      zone.on('pointerdown', () => {
+        audio.play('click');
+        action();
+      });
+    };
+    area(CHAT_BOARD.close, true, () => this.close());
+    for (const r of REACTIONS) area(CHAT_BOARD.buttons[r.id], cooldownLeft(r.kind) <= 0, () => this.pick(r));
+  }
+
+  drawPlain(cooldownLeft) {
+    const { scene } = this;
+    const p = reactionPanelLayout(layout);
     const panel = scene.add.graphics();
     panel.fillStyle(UI.panel, 0.98).fillRoundedRect(p.cx - p.w / 2, p.top, p.w, p.h, 22);
     panel.lineStyle(3, UI.border, 1).strokeRoundedRect(p.cx - p.w / 2, p.top, p.w, p.h, 22);
@@ -52,9 +99,6 @@ export class ReactionPanel {
       item.setAlpha(0);
       scene.tweens.add({ targets: item, alpha: 1, duration: 120 });
     }
-    this.escape = () => this.close();
-    scene.input.keyboard?.on('keydown-ESC', this.escape);
-    scene.events.once('shutdown', () => this.close({ instant: true }));
   }
 
   add(object) {

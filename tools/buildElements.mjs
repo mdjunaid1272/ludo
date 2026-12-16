@@ -4,6 +4,7 @@ import { HOME_LANE_CELLS, PLAYER_IDS, START_INDEX, TRACK_CELLS } from '../src/ga
 import { POPUPS, POPUP_MADE_WIDTH } from '../src/config/setupPopup.js';
 import { PICK_BOARDS, PICK_BOARD_MADE_WIDTH } from '../src/config/pickBoard.js';
 import { LEAVE_BOARD, LEAVE_BOARD_MADE_WIDTH } from '../src/config/leaveBoard.js';
+import { CHAT_BOARD, CHAT_BOARD_MADE_WIDTH } from '../src/config/chatBoard.js';
 import { PROFILE_BOARD, PROFILE_BOARD_MADE_WIDTH, PROFILE_ERASE, PROFILE_HOLE } from '../src/config/profileBoard.js';
 import { LOBBY_MADE_WIDTH, LOBBY_PILL, LOBBY_PLAYER_ROW, LOBBY_ROW_COLOURS, LOBBY_SEARCH_ROW, LOBBY_SOURCE, lobbyRowFile } from '../src/config/lobbyBoard.js';
 import { MISSING_DIE_PIP, SETTINGS_BOARD, SETTINGS_BOARD_MADE_WIDTH } from '../src/config/settingsBoard.js';
@@ -275,12 +276,12 @@ function buildLobbyRows() {
   }
 }
 
-function buildLeaveBoard() {
-  const { source, name, crop: { x, y, w, h } } = LEAVE_BOARD;
+// A dialog picture that only needs cutting to its board and scaling: Leave game, Quick chat.
+function buildCutBoard({ source, name, crop: { x, y, w, h } }, width) {
   const src = read(source);
   const crop = Buffer.alloc(w * h * 4);
   for (let row = 0; row < h; row++) src.pixels.copy(crop, row * w * 4, ((y + row) * src.width + x) * 4, ((y + row) * src.width + x + w) * 4);
-  write(name, downscale({ width: w, height: h, pixels: crop }, LEAVE_BOARD_MADE_WIDTH / w));
+  write(name, downscale({ width: w, height: h, pixels: crop }, width / w));
 }
 
 // The colour steps' boards of img/UI boards, cut and scaled, Player vs Computer's without the digit of "2 players" (see pickBoard.js).
@@ -364,7 +365,8 @@ for (const [colour, sheet] of Object.entries(SHEETS)) buildBoard(colour, sheet);
 buildStrips();
 buildSetupPopups();
 buildSettingsBoard();
-buildLeaveBoard();
+buildCutBoard(LEAVE_BOARD, LEAVE_BOARD_MADE_WIDTH);
+buildCutBoard(CHAT_BOARD, CHAT_BOARD_MADE_WIDTH);
 buildProfileBoard();
 buildLobbyRows();
 buildPickBoards();

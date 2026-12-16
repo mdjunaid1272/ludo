@@ -21,6 +21,7 @@ import boardGreenUrl from '../../img/elements/board-green.png';
 import boardRedUrl from '../../img/elements/board-red.png';
 import boardYellowUrl from '../../img/elements/board-yellow.png';
 import leaveBoardUrl from '../../img/elements/leave-board.png';
+import chatBoardUrl from '../../img/elements/chat-board.png';
 import pickBoardLocalUrl from '../../img/elements/pick-board-local.png';
 import pickBoardOnlineUrl from '../../img/elements/pick-board-online.png';
 import pickBoardUrl from '../../img/elements/pick-board.png';
@@ -102,7 +103,8 @@ export const LOBBY_ROW_IMAGES = { red: 'lobby-row-red', green: 'lobby-row-green'
 export const LOBBY_SEARCH_IMAGE = 'lobby-row-search';
 export const LOBBY_YOU_IMAGE = 'lobby-you';
 export const PROFILE_BOARD_IMAGE = 'profile-board'; // the Your profile popup (src/config/profileBoard.js)
-export const LEAVE_BOARD_IMAGE = 'leave-board'; // the "Leave game?" question (src/config/leaveBoard.js)
+export const LEAVE_BOARD_IMAGE = 'leave-board';
+export const CHAT_BOARD_IMAGE = 'chat-board'; // the "Leave game?" question (src/config/leaveBoard.js)
 export const PICK_BOARD_IMAGES = { computer: 'pick-board', local: 'pick-board-local', online: 'pick-board-online' }; // the colour steps (src/config/pickBoard.js)
 export const tokenImageKey = (colorId) => `token-${colorId}`;
 export const ELEMENT_IMAGES = [
@@ -111,6 +113,7 @@ export const ELEMENT_IMAGES = [
   { key: SETUP_POPUP_IMAGES.local, url: setupPopupLocalUrl },
   { key: SETTINGS_BOARD_IMAGE, url: settingsBoardUrl },
   { key: LEAVE_BOARD_IMAGE, url: leaveBoardUrl },
+  { key: CHAT_BOARD_IMAGE, url: chatBoardUrl },
   { key: PROFILE_BOARD_IMAGE, url: profileBoardUrl },
   { key: LOBBY_ROW_IMAGES.red, url: lobbyRedUrl },
   { key: LOBBY_ROW_IMAGES.green, url: lobbyGreenUrl },
