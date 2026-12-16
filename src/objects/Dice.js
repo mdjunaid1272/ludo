@@ -44,7 +44,45 @@ export class Dice extends Phaser.Events.EventEmitter {
     const hitSize = Math.max(size + 12, MIN_TOUCH / layout.scale);
     this.hit = scene.add.rectangle(x, y, hitSize, hitSize, 0x000000, 0).setInteractive({ useHandCursor: true }).setDepth(7);
     this.hit.on('pointerdown', () => this.emit('click'));
+    // The arrow that bobs towards the die while it waits for a tap. It is not part of the die, so the die's pulse does not move it.
+    this.size = size;
+    this.arrowSide = 1; // 1: to the right of the die, pointing left; -1: to the left, pointing right
+    this.arrow = scene.add.graphics().setDepth(8).setVisible(false);
+    this.arrowTween = null;
+    this.drawArrow();
     this.draw();
+  }
+
+  drawArrow() {
+    const s = this.size * 0.76; // the arrow's length; its tip is at (0, 0) and it points to the left
+    const shape = [[0, 0], [0.55, -0.5], [0.55, -0.24], [1, -0.24], [1, 0.24], [0.55, 0.24], [0.55, 0.5]].map(([x, y]) => ({ x: x * s, y: y * s }));
+    const inner = shape.map(({ x, y }) => ({ x: s * 0.52 + (x - s * 0.52) * 0.6, y: y * 0.6 }));
+    const g = this.arrow.clear();
+    g.fillStyle(0x000000, 0.3).fillPoints(shape.map(({ x, y }) => ({ x: x + 2, y: y + 4 })), true);
+    g.fillStyle(0xff9800, 1).fillPoints(shape, true);
+    g.fillStyle(0xffd21f, 1).fillPoints(inner, true);
+    g.lineStyle(3, 0xffffff, 0.95).strokePoints(shape, true);
+  }
+
+  // Which side of the die the arrow comes from (1 the right, -1 the left).
+  pointFrom(side) {
+    this.arrowSide = side;
+    if (this.arrowTween) this.showArrow();
+  }
+
+  showArrow() {
+    this.hideArrow();
+    const near = this.size * 0.64;
+    const place = (out) => this.arrow.setPosition(this.gfx.x + this.arrowSide * (near + out), this.gfx.y);
+    this.arrow.setScale(this.arrowSide, 1).setVisible(true);
+    place(0);
+    this.arrowTween = this.scene.tweens.addCounter?.({ from: 0, to: this.size * 0.3, duration: 380, yoyo: true, repeat: -1, ease: 'Sine.easeInOut', onUpdate: (tween) => place(tween.getValue()) }) ?? true;
+  }
+
+  hideArrow() {
+    this.arrowTween?.stop?.();
+    this.arrowTween = null;
+    this.arrow.setVisible(false);
   }
 
   draw() {
@@ -85,6 +123,7 @@ export class Dice extends Phaser.Events.EventEmitter {
 
   // Tumbles as a cube (see diceCube.js), hopping and bouncing, and lands showing `value`.
   async showRoll(value) {
+    this.hideArrow();
     this.appearTween?.stop(); // a roll right after the turn began cuts the growing short
     this.appearTween = null;
     this.appearing = false;
@@ -127,6 +166,7 @@ export class Dice extends Phaser.Events.EventEmitter {
 
   // A new turn: the die appears at (x, y) growing from nothing to its size, with a little overshoot.
   appear(x, y) {
+    this.hideArrow();
     this.moveTween?.stop();
     this.moveTween = null;
     this.appearTween?.stop();
@@ -143,13 +183,17 @@ export class Dice extends Phaser.Events.EventEmitter {
       onComplete: () => {
         this.appearing = false;
         this.appearTween = null;
-        if (this.ready) this.startPulse(); // it was made ready while it was still growing
+        if (this.ready) {
+          this.startPulse(); // it was made ready while it was still growing
+          this.showArrow();
+        }
       },
     });
   }
 
   // Shrinks from its size to nothing. Resolves when it is gone.
   hide() {
+    this.hideArrow();
     this.moveTween?.stop();
     this.moveTween = null;
     this.appearTween?.stop();
@@ -173,8 +217,12 @@ export class Dice extends Phaser.Events.EventEmitter {
     this.pulse = null;
     if (ready) {
       this.hit.setInteractive({ useHandCursor: true });
-      if (!this.appearing) this.startPulse();
+      if (!this.appearing) {
+        this.startPulse();
+        this.showArrow();
+      }
     } else {
+      this.hideArrow();
       this.hit.disableInteractive();
       if (!this.appearing) this.gfx.setScale(this.base);
     }

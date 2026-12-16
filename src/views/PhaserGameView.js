@@ -56,6 +56,7 @@ export class PhaserGameView {
     const spot = this.diceSpot(state.currentPlayer);
     this.dice = new Dice(scene, animator, spot.x, spot.y, layout.hud.dice.size);
     this.dice.on('click', onRoll);
+    this.dice.pointFrom(this.arrowSide(state.currentPlayer));
     this.tokens.settle(computeTokenSlots(state.tokens), false, stackBadges(state.tokens));
 
     // Each player's avatar stands at the outer edge of the die's row on its yard's side, as the yard appears on screen.
@@ -197,6 +198,11 @@ export class PhaserGameView {
     return { right: yard.x > layout.boardX + BOARD / 2, below: yard.y > layout.boardY + BOARD / 2 };
   }
 
+  // The "your turn" arrow comes from the side of the die away from the avatar, which stands at the screen's edge.
+  arrowSide(player) {
+    return this.quadrant(player).right ? -1 : 1;
+  }
+
   // Where the die stands for `player`: next to that player's yard, as it appears on screen (above or below the board, on
   // the yard's side).
   diceSpot(player) {
@@ -208,6 +214,7 @@ export class PhaserGameView {
   // No text is shown for it; the status line only reports what happens during the turn (captures, a win).
   showTurn(player, _extra) {
     const spot = this.diceSpot(player);
+    this.dice.pointFrom(this.arrowSide(player));
     this.dice.appear(spot.x, spot.y); // the die grows from nothing next to the player whose turn it is
     this.dice.setOwner(this.palette.color(player));
     for (const [color, avatar] of this.avatars) {

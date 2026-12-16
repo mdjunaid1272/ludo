@@ -17,6 +17,7 @@ function fakeScene() {
       setFrame() { return this; },
       setVisible(v) { this.visible = v; return this; },
       fillPoints() { return this; }, strokePoints() { return this; }, fillEllipse() { return this; },
+      scaleTo: 1,
       on() { return this; },
       clear() { return this; },
       fillStyle() { return this; }, fillRoundedRect() { return this; }, lineStyle() { return this; }, strokeRoundedRect() { return this; }, fillCircle() { return this; },
@@ -109,6 +110,31 @@ describe('the die at the start of a turn', () => {
     expect(tweens[0].stopped).toBe(true);
     expect(die.appearing).toBe(false);
     expect(die.value).toBe(4);
+  });
+});
+
+describe('the arrow that says it is your turn', () => {
+  it('shows while the die waits for a tap, on the side asked for, and only then', async () => {
+    const { die, tweens } = makeDie();
+    die.pointFrom(-1);
+    expect(die.arrow.visible).toBe(false);
+    die.appear(300, 700);
+    die.setReady(true);
+    expect(die.arrow.visible).toBe(false); // the die is still growing
+    tweens[0].finish();
+    expect(die.arrow.visible).toBe(true);
+    expect(die.arrow.x).toBeLessThan(die.gfx.x);
+    await die.showRoll(3);
+    expect(die.arrow.visible).toBe(false);
+  });
+
+  it('goes away when the die may not be tapped', () => {
+    const { die } = makeDie();
+    die.setReady(true);
+    expect(die.arrow.visible).toBe(true);
+    expect(die.arrow.x).toBeGreaterThan(die.gfx.x);
+    die.setReady(false);
+    expect(die.arrow.visible).toBe(false);
   });
 });
 
