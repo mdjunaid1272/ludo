@@ -5,6 +5,7 @@ import { POPUPS, POPUP_MADE_WIDTH } from '../src/config/setupPopup.js';
 import { PICK_BOARDS, PICK_BOARD_MADE_WIDTH } from '../src/config/pickBoard.js';
 import { LEAVE_BOARD, LEAVE_BOARD_MADE_WIDTH } from '../src/config/leaveBoard.js';
 import { PROFILE_BOARD, PROFILE_BOARD_MADE_WIDTH, PROFILE_ERASE, PROFILE_HOLE } from '../src/config/profileBoard.js';
+import { LOBBY_MADE_WIDTH, LOBBY_PILL, LOBBY_PLAYER_ROW, LOBBY_ROW_COLOURS, LOBBY_SEARCH_ROW, LOBBY_SOURCE, lobbyRowFile } from '../src/config/lobbyBoard.js';
 import { MISSING_DIE_PIP, SETTINGS_BOARD, SETTINGS_BOARD_MADE_WIDTH } from '../src/config/settingsBoard.js';
 import { decodePng, downscale, encodePng } from './png.mjs';
 
@@ -206,6 +207,74 @@ function buildProfileBoard() {
   write(name, downscale({ width: w, height: h, pixels: crop }, PROFILE_BOARD_MADE_WIDTH / w));
 }
 
+// --- the rows of the Play Online search screen (src/config/lobbyBoard.js) --------------------------------------------------
+const cut = ({ pixels, width }, { x, y, w, h }) => {
+  const out = Buffer.alloc(w * h * 4);
+  for (let row = 0; row < h; row++) pixels.copy(out, row * w * 4, ((y + row) * width + x) * 4, ((y + row) * width + x + w) * 4);
+  return { width: w, height: h, pixels: out };
+};
+const paintOver = ({ pixels, width }, boxes) => {
+  for (const { x0, x1, y0, y1, from } of boxes) {
+    for (let row = y0; row <= y1; row++) {
+      const f = (row * width + from) * 4;
+      for (let col = x0; col <= x1; col++) pixels.copy(pixels, (row * width + col) * 4, f, f + 4);
+    }
+  }
+};
+
+// Turns the reds of a picture to `hue` (0-360), their brightness times `value`; every other colour (the gold border) stays.
+function turnReds({ width, height, pixels }, { hue, value }) {
+  const out = Buffer.from(pixels);
+  for (let i = 0; i < width * height * 4; i += 4) {
+    const r = out[i], g = out[i + 1], b = out[i + 2];
+    const max = Math.max(r, g, b);
+    const d = max - Math.min(r, g, b);
+    if (!max || d / max < 0.45) continue;
+    let h = max === r ? ((g - b) / d) * 60 : max === g ? ((b - r) / d) * 60 + 120 : ((r - g) / d) * 60 + 240;
+    if (h < 0) h += 360;
+    if (h > 16 && h < 335) continue;
+    const s = d / max;
+    const v = max * value;
+    const channel = (n) => { const k = (n + hue / 60) % 6; return Math.round(v - v * s * Math.max(0, Math.min(k, 4 - k, 1))); };
+    out[i] = channel(5);
+    out[i + 1] = channel(3);
+    out[i + 2] = channel(1);
+  }
+  return { width, height, pixels: out };
+}
+
+function buildLobbyRows() {
+  const src = read(LOBBY_SOURCE);
+  // the "YOU" tag, rounded at its ends so none of the red round it comes along
+  const pill = cut(src, LOBBY_PILL.crop);
+  const radius = pill.height / 2;
+  for (let y = 0; y < pill.height; y++) {
+    for (let x = 0; x < pill.width; x++) {
+      const nearest = Math.max(radius, Math.min(pill.width - radius, x + 0.5));
+      const cover = Math.max(0, Math.min(1, radius - Math.hypot(x + 0.5 - nearest, y + 0.5 - radius)));
+      pill.pixels[(y * pill.width + x) * 4 + 3] = Math.round(cover * 255);
+    }
+  }
+  const scale = LOBBY_MADE_WIDTH / LOBBY_PLAYER_ROW.crop.w;
+  write(LOBBY_PILL.name, downscale(pill, scale));
+
+  paintOver(src, [...LOBBY_SEARCH_ROW.erase, ...LOBBY_PLAYER_ROW.erase]);
+  write(LOBBY_SEARCH_ROW.name, downscale(cut(src, LOBBY_SEARCH_ROW.crop), LOBBY_MADE_WIDTH / LOBBY_SEARCH_ROW.crop.w));
+
+  const { cx, cy, r } = LOBBY_PLAYER_ROW.hole;
+  for (const [colour, turn] of Object.entries(LOBBY_ROW_COLOURS)) {
+    const whole = turn ? turnReds(src, turn) : src;
+    const row = cut(whole, LOBBY_PLAYER_ROW.crop);
+    const { x: left, y: top } = LOBBY_PLAYER_ROW.crop;
+    for (let y = 0; y < row.height; y++) {
+      for (let x = 0; x < row.width; x++) {
+        if (Math.hypot(left + x + 0.5 - cx, top + y + 0.5 - cy) <= r) row.pixels[(y * row.width + x) * 4 + 3] = 0;
+      }
+    }
+    write(lobbyRowFile(colour), downscale(row, scale));
+  }
+}
+
 function buildLeaveBoard() {
   const { source, name, crop: { x, y, w, h } } = LEAVE_BOARD;
   const src = read(source);
@@ -297,6 +366,7 @@ buildSetupPopups();
 buildSettingsBoard();
 buildLeaveBoard();
 buildProfileBoard();
+buildLobbyRows();
 buildPickBoards();
 buildDice();
 for (const [colour, file] of Object.entries(TOKENS)) buildToken(colour, file);

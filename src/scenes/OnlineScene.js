@@ -1,5 +1,8 @@
 import Phaser from 'phaser';
+import { AVATAR_KEYS, LOBBY_ROW_IMAGES, LOBBY_SEARCH_IMAGE, LOBBY_YOU_IMAGE } from '../config/assets.js';
 import { COLORS, PLAYERS } from '../config/constants.js';
+import { LOBBY_MADE_WIDTH, LOBBY_PLAYER_ROW, LOBBY_SEARCH_ROW } from '../config/lobbyBoard.js';
+import { assignAvatars } from '../game/avatars.js';
 import { makePalette } from '../config/palette.js';
 import { perspectiveColors } from '../game/perspective.js';
 import { estimateTextWidth, layout } from '../config/layout.js';
@@ -8,7 +11,7 @@ import { Button } from '../objects/Button.js';
 import { addBackground } from '../ui/background.js';
 import { PLAY_ONLINE_SIZE, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '../online/protocol.js';
 import { onlineSession } from '../online/session.js';
-import { fadeIn, goTo } from '../systems/transitions.js';
+import { fadeIn, goTo, slideIn } from '../systems/transitions.js';
 import { Toast } from '../ui/Toast.js';
 import { addText } from '../ui/SpriteText.js';
 import { UI } from '../ui/theme.js';
@@ -45,6 +48,7 @@ export class OnlineScene extends Phaser.Scene {
     this.entry = '';
     this.busy = false;
     this.alive = true;
+    this.seen = new Set(); // seats already shown on the search screen (a new one slides in)
     this.toast = new Toast(this);
     this.keyHandler = null;
 
@@ -390,29 +394,115 @@ export class OnlineScene extends Phaser.Scene {
     const timer = this.time.addEvent({ delay: 250, loop: true, callback: tick });
     this.own({ destroy: () => timer.remove(false) });
 
-    const palette = this.roomPalette(room);
-    for (let i = 0; i < room.maxSeats; i++) this.searchRow(lb.seats[i], room.seats[i], palette);
-    this.own(new Button(this, lb.actions[2].x, lb.actions[2].y, { label: 'Cancel', color: UI.danger, width: lb.actions[2].w, height: lb.actions[2].h, fontSize: lb.actionFont, onClick: () => this.back() }));
+    this.searchRows(room);
   }
 
+  // The four rows of the search screen (the picture's panels, see config/lobbyBoard.js) and Cancel under them. They are as wide as
+  // the screen allows without pushing Cancel off the bottom.
+  searchRows(room) {
+    const lb = layout.online.lobby;
+    const portrait = layout.orientation === 'portrait';
+    const first = lb.seats[0];
+    const cancel = lb.actions[2];
+    const top = first.y - first.h / 2;
+    const gap = 8;
+    const room4 = layout.height - 16 - top - (portrait ? cancel.h + 16 : 0) - gap * (room.maxSeats - 1);
+    const ratio = LOBBY_PLAYER_ROW.height / LOBBY_MADE_WIDTH;
+    const w = Math.min(portrait ? layout.width - 30 : first.w, room4 / (room.maxSeats * ratio));
+    const h = w * ratio;
+
+    const palette = this.roomPalette(room);
+    // the same faces the players will have on the board: there they are also picked from the room code
+    const avatars = assignAvatars(PLAYERS.map((p) => p.id), room.code, AVATAR_KEYS);
+    const spinners = [];
+    for (let i = 0; i < room.maxSeats; i++) {
+      const y = top + h / 2 + i * (h + gap);
+      const seat = room.seats[i];
+      if (seat) this.foundRow(first.x, y, w, seat, palette.entry(seat.color), avatars[seat.color]);
+      else spinners.push(this.emptyRow(first.x, y, w));
+    }
+    if (spinners.length) this.turnSpinners(spinners);
+
+    const rowsEnd = top + room.maxSeats * (h + gap);
+    const cancelY = portrait ? rowsEnd + 8 + cancel.h / 2 : cancel.y;
+    this.own(new Button(this, cancel.x, cancelY, { label: 'Cancel', color: UI.danger, width: cancel.w, height: cancel.h, fontSize: lb.actionFont, onClick: () => this.back() }));
+  }
+
+  // A person (or computer) who is in: the row in their seat's colour, their avatar in its window, their name, and "YOU" on yours.
+  foundRow(cx, cy, w, seat, player, avatar) {
+    const k = w / LOBBY_MADE_WIDTH;
+    const row = LOBBY_PLAYER_ROW;
+    const left = cx - w / 2;
+    const top = cy - (row.height * k) / 2;
+    const mine = seat.color === this.session.color;
+    const parts = [];
+    const add = (object) => {
+      parts.push(this.own(object));
+      return object;
+    };
+
+    const ax = left + row.avatar.x * k;
+    const ay = top + row.avatar.y * k;
+    add(this.add.circle(ax, ay, row.avatar.r * k * 1.04, 0x8c02f8));
+    if (avatar && this.textures.exists(avatar)) {
+      const face = add(this.add.image(ax, ay, avatar));
+      face.setScale((row.avatar.r * 2 * k * 1.06) / Math.min(face.width, face.height));
+    }
+    add(this.add.image(cx, cy, LOBBY_ROW_IMAGES[player.colorId ?? player.id]).setDisplaySize(w, row.height * k));
+
+    const write = (at, text, height, color) => {
+      const label = add(addText(this, left + at.x * k, top + at.y * k, text, { fontSize: `${height * k}px`, color }).setOrigin(0, 0.5));
+      if (label.width > row.name.maxW * k) label.setScale((row.name.maxW * k) / label.width); // a long name shrinks to fit
+    };
+    write(row.name, seat.name, row.name.h, '#ffffff');
+    if (mine) {
+      const p = row.pill;
+      add(this.add.image(left + p.x * k, top + p.y * k, LOBBY_YOU_IMAGE).setOrigin(0).setDisplaySize(p.w * k, p.h * k));
+    } else {
+      write(row.subtitle, 'Player found', row.subtitle.h, '#ffd54f'); // computers that fill a public match arrive like people
+    }
+
+    // a seat that has just been taken slides in; the ones already there stay put when the screen is rebuilt
+    if (!this.seen.has(seat.color)) {
+      this.seen.add(seat.color);
+      slideIn(this, parts, { dx: -40, dy: 0, duration: 280 });
+    }
+  }
+
+  // An empty seat: the "Searching..." row. Returns where its turning spinner is drawn.
+  emptyRow(cx, cy, w) {
+    const k = w / LOBBY_MADE_WIDTH;
+    const row = LOBBY_SEARCH_ROW;
+    this.own(this.add.image(cx, cy, LOBBY_SEARCH_IMAGE).setDisplaySize(w, row.height * k));
+    const { spinner } = row;
+    return { g: this.own(this.add.graphics()), x: cx - w / 2 + spinner.x * k, y: cy - (row.height * k) / 2 + spinner.y * k, r: spinner.r * k, dot: spinner.dot * k };
+  }
+
+  // The dots of the empty rows chase each other round, for as long as the screen is up.
+  turnSpinners(spinners) {
+    const dots = 12;
+    let head = 0;
+    const draw = () => {
+      head = (head + 1) % dots;
+      for (const { g, x, y, r, dot } of spinners) {
+        g.clear();
+        for (let i = 0; i < dots; i++) {
+          const a = (i / dots) * Math.PI * 2;
+          const behind = (head - i + dots) % dots; // 0 = the brightest dot, the others fade behind it
+          g.fillStyle(0xffffff, Math.max(0.25, 1 - behind * 0.075)).fillCircle(x + Math.cos(a) * r, y + Math.sin(a) * r, dot);
+        }
+      }
+    };
+    draw();
+    const timer = this.time.addEvent({ delay: 80, loop: true, callback: draw });
+    this.own({ destroy: () => timer.remove(false) });
+  }
   // How this screen paints the seats of a room: your own seat in the colour you asked for, the others in different colours
   // (the same map the game uses, see game/perspective.js). Seats nobody has taken keep their own colour.
   roomPalette(room) {
     const { session } = this;
     const taken = room.seats.map((s) => s.color);
     return makePalette(session.color ? perspectiveColors({ seat: session.color, preferred: session.preferred, seats: taken }) : {});
-  }
-
-  // One slot of the matchmaking screen: a person or computer that is in, or "Searching..." for an empty seat.
-  searchRow(r, seat, palette) {
-    const player = seat ? palette.entry(seat.color) : null;
-    const mine = seat?.color === this.session.color;
-    const status = !seat ? '' : mine ? 'You' : 'Player found'; // computers that fill a public match arrive like people
-    const bg = this.own(this.add.graphics());
-    bg.fillStyle(seat ? UI.panelLight : UI.panel, 1).fillRoundedRect(r.x - r.w / 2, r.y - r.h / 2, r.w, r.h, 12);
-    bg.lineStyle(mine ? 4 : 2, mine ? player.color : UI.border, 1).strokeRoundedRect(r.x - r.w / 2, r.y - r.h / 2, r.w, r.h, 12);
-    this.own(this.add.circle(r.x - r.w / 2 + 28, r.y, Math.min(r.h * 0.3, 18), player?.color ?? UI.border).setStrokeStyle(2, 0xffffff).setAlpha(seat ? 1 : 0.45));
-    this.rowText(r, seat ? seat.name : 'Searching...', status, Boolean(seat));
   }
 
   // The two lines of a lobby row: a name (or a colour, for a free seat) and, smaller under it, what that seat is.

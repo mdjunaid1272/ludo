@@ -23,6 +23,12 @@ import leaveBoardUrl from '../../img/elements/leave-board.png';
 import pickBoardLocalUrl from '../../img/elements/pick-board-local.png';
 import pickBoardOnlineUrl from '../../img/elements/pick-board-online.png';
 import pickBoardUrl from '../../img/elements/pick-board.png';
+import lobbyBlueUrl from '../../img/elements/lobby-row-blue.png';
+import lobbyGreenUrl from '../../img/elements/lobby-row-green.png';
+import lobbyRedUrl from '../../img/elements/lobby-row-red.png';
+import lobbySearchUrl from '../../img/elements/lobby-row-search.png';
+import lobbyYellowUrl from '../../img/elements/lobby-row-yellow.png';
+import lobbyYouUrl from '../../img/elements/lobby-you.png';
 import profileBoardUrl from '../../img/elements/profile-board.png';
 import settingsBoardUrl from '../../img/elements/settings-board.png';
 import setupPopupLocalUrl from '../../img/elements/setup-popup-local.png';
@@ -89,6 +95,10 @@ export const DICE_SHEET = { key: 'dice-faces', url: diceUrl, frameWidth: 128, fr
 // The "how many players?" popups, by game mode (src/config/setupPopup.js).
 export const SETUP_POPUP_IMAGES = { computer: 'setup-popup', local: 'setup-popup-local' };
 export const SETTINGS_BOARD_IMAGE = 'settings-board'; // the Settings popup (src/config/settingsBoard.js)
+// The rows of the Play Online search screen (src/config/lobbyBoard.js).
+export const LOBBY_ROW_IMAGES = { red: 'lobby-row-red', green: 'lobby-row-green', yellow: 'lobby-row-yellow', blue: 'lobby-row-blue' };
+export const LOBBY_SEARCH_IMAGE = 'lobby-row-search';
+export const LOBBY_YOU_IMAGE = 'lobby-you';
 export const PROFILE_BOARD_IMAGE = 'profile-board'; // the Your profile popup (src/config/profileBoard.js)
 export const LEAVE_BOARD_IMAGE = 'leave-board'; // the "Leave game?" question (src/config/leaveBoard.js)
 export const PICK_BOARD_IMAGES = { computer: 'pick-board', local: 'pick-board-local', online: 'pick-board-online' }; // the colour steps (src/config/pickBoard.js)
@@ -100,6 +110,12 @@ export const ELEMENT_IMAGES = [
   { key: SETTINGS_BOARD_IMAGE, url: settingsBoardUrl },
   { key: LEAVE_BOARD_IMAGE, url: leaveBoardUrl },
   { key: PROFILE_BOARD_IMAGE, url: profileBoardUrl },
+  { key: LOBBY_ROW_IMAGES.red, url: lobbyRedUrl },
+  { key: LOBBY_ROW_IMAGES.green, url: lobbyGreenUrl },
+  { key: LOBBY_ROW_IMAGES.yellow, url: lobbyYellowUrl },
+  { key: LOBBY_ROW_IMAGES.blue, url: lobbyBlueUrl },
+  { key: LOBBY_SEARCH_IMAGE, url: lobbySearchUrl },
+  { key: LOBBY_YOU_IMAGE, url: lobbyYouUrl },
   { key: PICK_BOARD_IMAGES.computer, url: pickBoardUrl },
   { key: PICK_BOARD_IMAGES.local, url: pickBoardLocalUrl },
   { key: PICK_BOARD_IMAGES.online, url: pickBoardOnlineUrl },
