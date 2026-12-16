@@ -4,6 +4,7 @@ import { layout, MIN_TOUCH } from '../config/layout.js';
 import { gridToPixel } from '../board/geometry.js';
 import { IN_YARD, LAST_TRACK_STEP, positionFor } from '../game/path.js';
 import { YARD_SCALE } from '../game/tokenLayout.js';
+import { dropFootprints } from './footprints.js';
 
 const RADIUS = CELL * 0.34;
 const TALL = CELL * 1.28; // how high the piece's picture is drawn (the characters in img/elements, about one cell wide); the head reaches into the cell above
@@ -104,6 +105,7 @@ export class Token {
         await this.animator.tween(this.view, { x, y, scale: 1 }, 140);
         continue;
       }
+      dropFootprints(this.scene, { x: this.view.x, y: this.view.y }, { x, y }, this.player.color);
       await Promise.all([
         this.animator.tween(this.view, { x, y }, 140),
         this.animator.tween(this.view, { scale: this.baseScale * 1.2, yoyo: true }, 70),
