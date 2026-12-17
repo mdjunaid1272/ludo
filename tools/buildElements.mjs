@@ -382,8 +382,9 @@ function buildLobbyRows() {
 }
 
 // A dialog picture that only needs cutting to its board and scaling: Leave game, Quick chat.
-function buildCutBoard({ source, name, crop: { x, y, w, h } }, width) {
+function buildCutBoard({ source, name, crop: { x, y, w, h } }, width, repair) {
   const src = read(source);
+  repair?.(src);
   const crop = Buffer.alloc(w * h * 4);
   for (let row = 0; row < h; row++) src.pixels.copy(crop, row * w * 4, ((y + row) * src.width + x) * 4, ((y + row) * src.width + x + w) * 4);
   write(name, downscale({ width: w, height: h, pixels: crop }, width / w));
@@ -580,6 +581,81 @@ function buildCodeBoard() {
   write(CODE_FRAME_FILE, downscale(tall, RESULTS_SCALE));
 }
 
+// --- the right-hand die on the Leave game board ----------------------------------------------------------------------------
+// The artwork's die has a lone pip off to one side, a faded one in the middle and two faces showing 2. Its pips are repainted to make a
+// real die: 5 in front, 1 on top, 3 on the right. All positions are measured on an eight times enlargement from (788, 36).
+function repairLeaveDie({ width, pixels }) {
+  const at = (x, y) => (Math.round(y) * width + Math.round(x)) * 4;
+  const X = (v) => 788 + v / 8;
+  const Y = (v) => 36 + v / 8;
+
+  // paint a pip out: its pixels take the average of their neighbours, over and over, until the face around it has closed over it
+  const smooth = (cx, cy, rx, ry) => {
+    const hole = [];
+    for (let y = Math.floor(Y(cy - ry)); y <= Math.ceil(Y(cy + ry)); y++) {
+      for (let x = Math.floor(X(cx - rx)); x <= Math.ceil(X(cx + rx)); x++) {
+        if (((x - X(cx)) / (rx / 8)) ** 2 + ((y - Y(cy)) / (ry / 8)) ** 2 <= 1) hole.push(at(x, y));
+      }
+    }
+    for (let pass = 0; pass < 500; pass++) {
+      for (const i of hole) {
+        for (let c = 0; c < 3; c++) pixels[i + c] = Math.round((pixels[i - 4 + c] + pixels[i + 4 + c] + pixels[i - width * 4 + c] + pixels[i + width * 4 + c]) / 4);
+      }
+    }
+  };
+  smooth(383, 130, 96, 68); // the two on top
+  smooth(680, 230, 90, 58);
+  smooth(168, 518, 84, 84); // the lone one in front
+  smooth(412, 443, 66, 66); // the faded one
+  smooth(455, 862, 86, 66); // the one on the lower edge
+
+  // the dark smudge in the lower left corner, between the two dice
+  const shade = [...pixels.subarray(at(X(200), Y(735)), at(X(200), Y(735)) + 3)];
+  for (let y = Math.floor(Y(725)); y <= Math.ceil(Y(800)); y++) {
+    for (let x = Math.floor(X(92)); x <= Math.ceil(X(150)); x++) {
+      const i = at(x, y);
+      if (((x - X(106)) / 5.5) ** 2 + ((y - Y(762)) / 4.5) ** 2 <= 1 && pixels[i] < 170) for (let c = 0; c < 3; c++) pixels[i + c] = Math.round(shade[c] * 0.62); // the die's own face, in shadow
+    }
+  }
+
+  // a new pip: a black oval (radii rx, ry in pixels, leaning by `lean`) with a soft gleam, smooth at its edge
+  const pip = (cx, cy, rx, ry, lean) => {
+    const cos = Math.cos(lean);
+    const sin = Math.sin(lean);
+    const reach = Math.ceil(Math.max(rx, ry)) + 1;
+    for (let y = Math.floor(cy) - reach; y <= cy + reach; y++) {
+      for (let x = Math.floor(cx) - reach; x <= cx + reach; x++) {
+        let cover = 0;
+        let gleam = 0;
+        for (let sy = 0; sy < 4; sy++) {
+          for (let sx = 0; sx < 4; sx++) {
+            const dx = x + (sx + 0.5) / 4 - 0.5 - cx;
+            const dy = y + (sy + 0.5) / 4 - 0.5 - cy;
+            const u = (dx * cos + dy * sin) / rx;
+            const v = (dy * cos - dx * sin) / ry;
+            if (u * u + v * v > 1) continue;
+            cover += 1 / 16;
+            gleam += Math.max(0, 1 - Math.hypot(u + 0.3, v + 0.4) / 0.75) / 16;
+          }
+        }
+        if (!cover) continue;
+        const i = at(x, y);
+        const ink = 14 + (gleam / cover) * 95;
+        for (let c = 0; c < 3; c++) pixels[i + c] = Math.round(pixels[i + c] * (1 - cover) + ink * cover);
+      }
+    }
+  };
+  // five on the front face, placed between its corners (top left, top right, bottom right, bottom left)
+  const [tl, tr, br, bl] = [[140, 205], [590, 370], [495, 760], [80, 630]];
+  const onFace = (u, v) => [0, 1].map((k) => (tl[k] * (1 - u) + tr[k] * u) * (1 - v) + (bl[k] * (1 - u) + br[k] * u) * v);
+  for (const [u, v] of [[0.24, 0.24], [0.76, 0.24], [0.5, 0.5], [0.24, 0.76], [0.76, 0.76]]) {
+    const [x, y] = onFace(u, v);
+    pip(X(x), Y(y), 7, 6.8, 0);
+  }
+  pip(X(505), Y(172), 10.5, 6.8, 0.34); // one on top
+  pip(X(652), Y(550), 5.6, 8.4, 0.38); // the middle of three on the right (its two others are the artwork's)
+}
+
 // --- the die ------------------------------------------------------------------------------------------------------------
 const DIE_CELL = 128; // the size of one face's cell in the made sheet
 const DIE_PX = 118; // the width the die is made, inside its cell
@@ -645,7 +721,7 @@ for (const [colour, sheet] of Object.entries(SHEETS)) buildBoard(colour, sheet);
 buildStrips();
 buildSetupPopups();
 buildSettingsBoard();
-buildCutBoard(LEAVE_BOARD, LEAVE_BOARD_MADE_WIDTH);
+buildCutBoard(LEAVE_BOARD, LEAVE_BOARD_MADE_WIDTH, repairLeaveDie);
 buildCutBoard(CHAT_BOARD, CHAT_BOARD_MADE_WIDTH);
 buildProfileBoard();
 buildResults();
