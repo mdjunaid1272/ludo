@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { AVATAR_KEYS, LOBBY_ROW_IMAGES, LOBBY_SEARCH_IMAGE, LOBBY_YOU_IMAGE } from '../config/assets.js';
+import { CODE_BOARD_IMAGE, AVATAR_KEYS, LOBBY_ROW_IMAGES, LOBBY_SEARCH_IMAGE, LOBBY_YOU_IMAGE } from '../config/assets.js';
 import { COLORS, PLAYERS } from '../config/constants.js';
 import { LOBBY_MADE_WIDTH, LOBBY_PLAYER_ROW, LOBBY_SEARCH_ROW } from '../config/lobbyBoard.js';
 import { assignAvatars } from '../game/avatars.js';
@@ -16,6 +16,8 @@ import { Toast } from '../ui/Toast.js';
 import { addText } from '../ui/SpriteText.js';
 import { UI } from '../ui/theme.js';
 import { sharpCamera } from '../systems/sharpness.js';
+import { codeGeometry } from '../config/codeBoard.js';
+import { glossyKey } from '../ui/GlossyKey.js';
 
 // What to tell people when the server says no (the server's own wording is used for anything not listed).
 const FRIENDLY = {
@@ -257,6 +259,49 @@ export class OnlineScene extends Phaser.Scene {
   }
 
   build_join() {
+    // Desktop: type the letters, Backspace to delete, Enter to join.
+    this.keyHandler = (event) => {
+      const key = event.key?.toUpperCase();
+      if (event.key === 'Backspace') this.deleteLetter();
+      else if (event.key === 'Enter') this.submitCode();
+      else if (key?.length === 1 && ROOM_CODE_ALPHABET.includes(key)) this.typeLetter(key);
+    };
+    this.input.keyboard?.on('keydown', this.keyHandler);
+    if (this.textures?.exists?.(CODE_BOARD_IMAGE)) this.buildCodeBoard();
+    else this.buildPlainKeypad();
+    this.refreshCode();
+  }
+
+  // The "Join room" board (src/config/codeBoard.js), scaled to the screen, with the slots and glossy keys on it.
+  buildCodeBoard() {
+    const g = codeGeometry(ROOM_CODE_LENGTH, ROOM_CODE_ALPHABET.length);
+    const k = Math.min((layout.width - 12) / g.width, (layout.height - 24) / g.height);
+    const left = (layout.width - g.width * k) / 2;
+    const top = (layout.height - g.height * k) / 2;
+    const at = ({ x, y, w, h }) => ({ x: left + x * k, y: top + y * k, w: w * k, h: h * k });
+    const write = ({ x, y, size }, words, color) => this.own(addText(this, left + x * k, top + y * k, words, { fontSize: `${size * k}px`, color }).setOrigin(0.5));
+
+    this.own(this.add.image(layout.width / 2, layout.height / 2, CODE_BOARD_IMAGE)).setDisplaySize(g.width * k, g.height * k);
+    write(g.title, 'Join room', '#ffffff');
+    write(g.caption, 'Enter the room code', '#ffe66a');
+    this.boxes = g.slots.map((slot) => {
+      const r = at(slot);
+      const bg = this.own(this.add.graphics());
+      const text = this.own(addText(this, r.x, r.y, '', { fontSize: `${g.slotFont * k}px`, color: '#ffffff' }).setOrigin(0.5));
+      return { r, bg, text, glossy: true };
+    });
+    g.keys.forEach((spot, i) => {
+      const letter = ROOM_CODE_ALPHABET[i];
+      this.own(glossyKey(this, { ...at(spot), label: letter, color: 0x1877f2, fontSize: g.keyFont * k, onClick: () => this.typeLetter(letter) }));
+    });
+    const action = (i, label, color, onClick) => this.own(glossyKey(this, { ...at(g.actions[i]), label, color, fontSize: g.actionFont * k, onClick }));
+    action(0, 'Back', 0x8e44ec, () => this.show('friends'));
+    action(1, 'Delete', 0xe8403a, () => this.deleteLetter());
+    this.joinButton = action(2, 'Join', 0x22a83a, () => this.submitCode());
+  }
+
+  // Drawn without pictures.
+  buildPlainKeypad() {
     const k = layout.online.keypad;
     this.header('Enter the room code');
     this.boxes = [];
@@ -277,16 +322,6 @@ export class OnlineScene extends Phaser.Scene {
     bottom(0, 'Back', UI.neutral, () => this.show('friends'));
     bottom(1, 'Delete', UI.neutral, () => this.deleteLetter());
     this.joinButton = bottom(2, 'Join', UI.ok, () => this.submitCode());
-    this.refreshCode();
-
-    // Desktop: type the letters, Backspace to delete, Enter to join.
-    this.keyHandler = (event) => {
-      const key = event.key?.toUpperCase();
-      if (event.key === 'Backspace') this.deleteLetter();
-      else if (event.key === 'Enter') this.submitCode();
-      else if (key?.length === 1 && ROOM_CODE_ALPHABET.includes(key)) this.typeLetter(key);
-    };
-    this.input.keyboard?.on('keydown', this.keyHandler);
   }
 
   removeKeys() {
@@ -307,9 +342,19 @@ export class OnlineScene extends Phaser.Scene {
   }
 
   refreshCode() {
-    this.boxes.forEach(({ r, bg, text }, i) => {
+    this.boxes.forEach(({ r, bg, text, glossy }, i) => {
       text.setText(this.entry[i] ?? '');
       const active = i === this.entry.length;
+      if (glossy) {
+        const radius = r.w * 0.18;
+        const rim = active ? r.w * 0.09 : r.w * 0.055;
+        bg.clear()
+          .fillStyle(active ? 0xfff27a : 0xffcf33, 1)
+          .fillRoundedRect(r.x - r.w / 2, r.y - r.h / 2, r.w, r.h, radius)
+          .fillStyle(active ? 0x3d1a9e : 0x1c0a5c, 1)
+          .fillRoundedRect(r.x - r.w / 2 + rim, r.y - r.h / 2 + rim, r.w - rim * 2, r.h - rim * 2, radius - rim / 2);
+        return;
+      }
       bg.clear()
         .fillStyle(UI.panel, 1)
         .fillRoundedRect(r.x - r.w / 2, r.y - r.h / 2, r.w, r.h, 14)

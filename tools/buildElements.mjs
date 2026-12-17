@@ -12,6 +12,7 @@ import {
   RESULTS_BUTTON_CROPS, RESULTS_COUNTS, RESULTS_FRAME_CROP, RESULTS_FRAME_SOURCE, RESULTS_MADE_WIDTH, RESULTS_MOCKUP_SOURCE, RESULTS_ROW_CROPS,
   resultsFrameExtra, resultsFrameFile, resultsRowFile,
 } from '../src/config/resultsBoard.js';
+import { CODE_FRAME_EXTRA, CODE_FRAME_FILE, CODE_RIBBON_WORDS } from '../src/config/codeBoard.js';
 import { decodePng, downscale, encodePng } from './png.mjs';
 
 // Prepares the pictures in img/elements for the game (npm run build:elements). The originals stay as they are; the game loads
@@ -570,6 +571,15 @@ function buildResults() {
   button('results-blank.png', again, blank);
 }
 
+// --- the room code board -----------------------------------------------------------------------------------------------
+function buildCodeBoard() {
+  const frame = read(RESULTS_FRAME_SOURCE);
+  paintOut(frame, CODE_RIBBON_WORDS);
+  const tall = tallFrame(frame, CODE_FRAME_EXTRA);
+  for (let at = 3; at < tall.pixels.length; at += 4) if (tall.pixels[at] < 64) tall.pixels[at] = 0;
+  write(CODE_FRAME_FILE, downscale(tall, RESULTS_SCALE));
+}
+
 // --- the die ------------------------------------------------------------------------------------------------------------
 const DIE_CELL = 128; // the size of one face's cell in the made sheet
 const DIE_PX = 118; // the width the die is made, inside its cell
@@ -639,6 +649,7 @@ buildCutBoard(LEAVE_BOARD, LEAVE_BOARD_MADE_WIDTH);
 buildCutBoard(CHAT_BOARD, CHAT_BOARD_MADE_WIDTH);
 buildProfileBoard();
 buildResults();
+buildCodeBoard();
 buildLobbyRows();
 buildPickBoards();
 buildDice();

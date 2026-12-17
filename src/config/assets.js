@@ -24,6 +24,7 @@ import boardRedUrl from '../../img/elements/board-red.png';
 import boardYellowUrl from '../../img/elements/board-yellow.png';
 import leaveBoardUrl from '../../img/elements/leave-board.png';
 import chatBoardUrl from '../../img/elements/chat-board.png';
+import codeFrameUrl from '../../img/elements/code-frame.png';
 import resultsFrame2Url from '../../img/elements/results-frame-2.png';
 import resultsFrame3Url from '../../img/elements/results-frame-3.png';
 import resultsFrame4Url from '../../img/elements/results-frame-4.png';
@@ -124,6 +125,7 @@ export const CHAT_BOARD_IMAGE = 'chat-board'; // the "Leave game?" question (src
 export const RESULTS_FRAME_IMAGES = { 2: 'results-frame-2', 3: 'results-frame-3', 4: 'results-frame-4' };
 export const RESULTS_ROW_IMAGES = ['results-row-1', 'results-row-2', 'results-row-3', 'results-row-4'];
 export const RESULTS_BUTTON_IMAGES = { again: 'results-again', home: 'results-home', blank: 'results-blank' };
+export const CODE_BOARD_IMAGE = 'code-frame'; // the room code screen (src/config/codeBoard.js)
 export const PICK_BOARD_IMAGES = { computer: 'pick-board', local: 'pick-board-local', online: 'pick-board-online' }; // the colour steps (src/config/pickBoard.js)
 export const tokenImageKey = (colorId) => `token-${colorId}`;
 export const ELEMENT_IMAGES = [
@@ -134,6 +136,7 @@ export const ELEMENT_IMAGES = [
   { key: LEAVE_BOARD_IMAGE, url: leaveBoardUrl },
   { key: CHAT_BOARD_IMAGE, url: chatBoardUrl },
   { key: PROFILE_BOARD_IMAGE, url: profileBoardUrl },
+  { key: CODE_BOARD_IMAGE, url: codeFrameUrl },
   { key: RESULTS_FRAME_IMAGES[2], url: resultsFrame2Url },
   { key: RESULTS_FRAME_IMAGES[3], url: resultsFrame3Url },
   { key: RESULTS_FRAME_IMAGES[4], url: resultsFrame4Url },
