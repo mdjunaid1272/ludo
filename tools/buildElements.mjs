@@ -671,6 +671,57 @@ function repairLeaveDice(board) {
   for (const die of LEAVE_DICE) layDie(board, die);
 }
 
+// --- the two faint dice of the background ----------------------------------------------------------------------------------
+// The artwork's pips are jumbled (the left die has eight, the right one a stray sixth), so they are painted out and evenly spaced ones
+// painted in: a 4 on the left, a 5 on the right. Positions are measured on a five times enlargement of bg2.png from `origin`;
+// `centre` is the face's middle and `up` / `side` lead from it to the pips in the face's corners.
+const BACKGROUND_DICE = [
+  {
+    origin: [105, 135], centre: [430, 360], up: [30, -200], side: [200, 30], middle: false, radius: 45,
+    holes: [[475, 163], [635, 362], [397, 585], [220, 347], [345, 347], [470, 300], [498, 367], [343, 472]],
+  },
+  {
+    origin: [805, 150], centre: [376, 333], up: [-19, -173], side: [173, -19], middle: true, radius: 45,
+    holes: [[355, 160], [210, 330], [545, 335], [393, 507], [377, 330], [333, 627]],
+  },
+];
+const FAINT_PIP = [0.43, 0.48, 0.69]; // a pip is the face's own colour, this much darker
+
+function repairBackgroundDice({ width, pixels }) {
+  for (const die of BACKGROUND_DICE) {
+    const spot = ([x, y]) => [die.origin[0] + x / 5, die.origin[1] + y / 5];
+    const radius = die.radius / 5;
+    // close the face over the old pips: each pixel takes the average of its neighbours, over and over
+    const hole = new Set();
+    for (const old of die.holes) {
+      const [cx, cy] = spot(old);
+      const reach = radius + 2.5;
+      for (let y = Math.floor(cy - reach); y <= cy + reach; y++) {
+        for (let x = Math.floor(cx - reach); x <= cx + reach; x++) if (Math.hypot(x - cx, y - cy) <= reach) hole.add((y * width + x) * 4);
+      }
+    }
+    for (let pass = 0; pass < 700; pass++) {
+      for (const i of hole) {
+        for (let c = 0; c < 3; c++) pixels[i + c] = Math.round((pixels[i - 4 + c] + pixels[i + 4 + c] + pixels[i - width * 4 + c] + pixels[i + width * 4 + c]) / 4);
+      }
+    }
+    const [cx, cy] = die.centre;
+    const [ux, uy] = die.up;
+    const [sx, sy] = die.side;
+    const pips = [[cx + ux, cy + uy], [cx - ux, cy - uy], [cx + sx, cy + sy], [cx - sx, cy - sy], ...(die.middle ? [die.centre] : [])];
+    for (const pip of pips) {
+      const [px, py] = spot(pip);
+      for (let y = Math.floor(py - radius - 1); y <= py + radius + 1; y++) {
+        for (let x = Math.floor(px - radius - 1); x <= px + radius + 1; x++) {
+          const cover = Math.max(0, Math.min(1, radius + 0.5 - Math.hypot(x - px, y - py)));
+          const i = (y * width + x) * 4;
+          for (let c = 0; c < 3; c++) pixels[i + c] = Math.round(pixels[i + c] * (1 - cover * (1 - FAINT_PIP[c])));
+        }
+      }
+    }
+  }
+}
+
 // --- the die ------------------------------------------------------------------------------------------------------------
 const DIE_CELL = 128; // the size of one face's cell in the made sheet
 const DIE_PX = 118; // the width the die is made, inside its cell
@@ -746,4 +797,5 @@ buildPickBoards();
 buildDice();
 for (const [colour, file] of Object.entries(TOKENS)) buildToken(colour, file);
 const bg = read('bg2.png');
+repairBackgroundDice(bg);
 write('bg-small.png', downscale(bg, 0.5));
