@@ -181,7 +181,7 @@ export class OnlineScene extends Phaser.Scene {
   stack(items) {
     const { stack } = layout.online;
     items.forEach((item, i) => {
-      this.own(new Button(this, layout.width / 2, stack.ys[i], { label: item.label, color: item.color, width: stack.w, height: stack.h, fontSize: stack.font, onClick: item.onClick }).setEnabled(item.enabled !== false));
+      this.own(new Button(this, layout.width / 2, stack.ys[i] + (item.lower ?? 0) * stack.h, { label: item.label, color: item.color, width: stack.w, height: stack.h, fontSize: stack.font, onClick: item.onClick }).setEnabled(item.enabled !== false));
     });
   }
 
@@ -234,7 +234,7 @@ export class OnlineScene extends Phaser.Scene {
     this.stack([
       { label: 'Create a room', color: COLORS.green, onClick: () => this.show('create') },
       { label: 'Join with a code', color: COLORS.blue, onClick: () => this.openJoin() },
-      { label: 'Back', color: UI.neutral, onClick: () => this.goMenu() },
+      { label: 'Back', color: UI.neutral, lower: 0.35, onClick: () => this.goMenu() },
     ]);
   }
 
