@@ -505,6 +505,22 @@ function stamp({ width, pixels }, cup) {
   }
 }
 
+// Blends each pixel of a box with those above and below it, which takes out thin level streaks and keeps the button's shading.
+function smoothDown({ width, pixels }, { x0, y0, x1, y1 }) {
+  for (let pass = 0; pass < 4; pass++) {
+    const before = Buffer.from(pixels);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
+        for (let c = 0; c < 3; c++) {
+          let sum = 0;
+          for (let dy = -3; dy <= 3; dy++) sum += before[((y + dy) * width + x) * 4 + c];
+          pixels[(y * width + x) * 4 + c] = Math.round(sum / 7);
+        }
+      }
+    }
+  }
+}
+
 // Turns the colours round the colour circle; with `tint`, the pale pixels (the silver medal) inside `medal` become bronze or pewter.
 function recolour({ width, pixels }, degrees, medal, tint) {
   for (let at = 0; at < pixels.length; at += 4) {
@@ -568,7 +584,8 @@ function buildResults() {
   button('results-again.png', again, cutRect(mockup, again));
   button('results-home.png', home, cutRect(mockup, home));
   const blank = cutRect(mockup, again);
-  paintOut(blank, { x0: 282 - again.x, y0: 846 - again.y, x1: 684 - again.x, y1: 952 - again.y });
+  paintOut(blank, { x0: 282 - again.x, y0: 859 - again.y, x1: 682 - again.x, y1: 936 - again.y });
+  smoothDown(blank, { x0: 282 - again.x, y0: 852 - again.y, x1: 690 - again.x, y1: 942 - again.y }); // no streaks left by the words
   button('results-blank.png', again, blank);
 }
 
