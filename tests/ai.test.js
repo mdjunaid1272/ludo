@@ -100,6 +100,32 @@ describe.each(['normal', 'hard'])('%s level decisions', (level) => {
   });
 });
 
+describe('how the levels treat captures and danger', () => {
+  // red can take green with the token at 10 (roll 5), or walk on with the one at 30
+  const capture = () => rolled(5, { tokens: { red: [10, 30, -1, -1], green: [at('green', 15), -1, -1, -1] } });
+  const picks = (make, level, n = 400) => {
+    const rng = seeded(9);
+    let zero = 0;
+    for (let i = 0; i < n; i++) if (chooseMove(make(), level, rng) === 0) zero++;
+    return zero / n;
+  };
+
+  it('normal and hard never pass a capture by; easy often does', () => {
+    expect(picks(capture, 'normal')).toBe(1);
+    expect(picks(capture, 'hard')).toBe(1);
+    expect(picks(capture, 'easy')).toBeGreaterThan(0.55);
+    expect(picks(capture, 'easy')).toBeLessThan(0.8);
+  });
+
+  it('hard always keeps out of reach, normal mostly does, easy does not look', () => {
+    // token 0 would stop two cells ahead of green; token 1 has a clear road
+    const risky = () => rolled(3, { tokens: { red: [14, 30, -1, -1], green: [at('green', 15), -1, -1, -1] } });
+    expect(picks(risky, 'hard')).toBe(0);
+    expect(picks(risky, 'normal')).toBeLessThan(0.2);
+    expect(picks(risky, 'easy')).toBeGreaterThan(0.4);
+  });
+});
+
 // Plays full games where `levels[color]` decides each colour's moves. Returns the winner.
 function playGame(levels, seed, rules) {
   const rng = seeded(seed);
@@ -127,7 +153,7 @@ describe('computer players in full games', () => {
   });
 
   // Strength: each level should beat the one below clearly. Fixed seeds make this repeatable; the measured
-  // rates (over 3000 games) were about: hard vs normal 65%, normal vs easy 83%, hard vs easy 92%.
+  // rates (over 3000 games) were about: hard vs normal 68%, normal vs easy 85%, hard vs easy 92%.
   const winRate = (strong, weak, games) => {
     let wins = 0;
     for (let seed = 1; seed <= games; seed++) {
