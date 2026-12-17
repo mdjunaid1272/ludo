@@ -16,7 +16,7 @@ import { decodePng, downscale, encodePng } from './png.mjs';
 
 // Prepares the pictures in img/elements for the game (npm run build:elements). The originals stay as they are; the game loads
 // the files made here:
-//   board-<colour>.png   the four boards (from "Numberless-Ludo-Board-Sprite-Sheet1..4 (1).png"), one with each colour's yard bottom left,
+//   board-<colour>.png   the four boards (from "Numberless-Ludo-Board-Sprite-Sheet11, 22, 33, 44.png"), one with each colour's yard bottom left,
 //                    warped so that every cell is exactly the same size and the 15 x 15 cells fill the picture (the artwork's cells
 //                    vary a little in size). A small margin of the artwork round the grid is kept (BOARD_MARGIN_CELLS), so the yards'
 //                    rims are not cut off. The four originals all have the same path colours, so each path (and its part of the
@@ -42,7 +42,7 @@ const write = (name, image) => {
 
 // --- the board -----------------------------------------------------------------------------------------------------------
 // Which original has which colour's yard bottom left.
-const SHEETS = { red: 1, blue: 2, yellow: 3, green: 4 };
+const SHEETS = { red: 11, blue: 22, yellow: 33, green: 44 };
 // Where the 16 grid lines are in the originals (812 x 816), in their pixels, measured from the stone tiles (see docs/ASSETS.md).
 const XS = [130, 172, 209, 245, 280, 315, 347, 385, 423, 459, 495, 531, 567, 604, 642, 683];
 const YS = [128, 165, 201, 237, 274, 310, 346, 383, 419, 453, 488, 523, 559, 596, 632, 680];
@@ -130,7 +130,7 @@ function matchPaths(board, colour) {
 }
 
 function buildBoard(colour, sheet) {
-  const src = read(`Numberless-Ludo-Board-Sprite-Sheet${sheet} (1).png`);
+  const src = read(`Numberless-Ludo-Board-Sprite-Sheet${sheet}.png`);
   const margin = Math.round(BOARD_MARGIN_CELLS * CELL_PX);
   const size = CELL_PX * 15 + 2 * margin;
   const pixels = Buffer.alloc(size * size * 4);

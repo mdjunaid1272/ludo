@@ -31,4 +31,4 @@ How it fits the game:
 - The board turns with the screen (your colour in the bottom left corner).
 - If a picture does not load, the game draws the board and pieces with shapes as before.
 - The picture already has a star on all eight safe cells (`pictureStarCells`); the game draws its own stars only when the picture did not load.
-- Changing the board art: replace the four `Numberless-Ludo-Board-Sprite-Sheet... (1).png` files; if their grid lines move, update `XS` and `YS` in `tools/buildElements.mjs`, the waiting spots in `YARD_SLOTS` (`src/game/path.js`) and the yard colours and star cells in `src/config/boardPicture.js`; then run `npm run build:elements`.
+- Changing the board art: replace the four `Numberless-Ludo-Board-Sprite-Sheet11/22/33/44.png` files; if their grid lines move, update `XS` and `YS` in `tools/buildElements.mjs`, the waiting spots in `YARD_SLOTS` (`src/game/path.js`) and the yard colours and star cells in `src/config/boardPicture.js`; then run `npm run build:elements`.
