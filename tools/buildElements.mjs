@@ -20,7 +20,7 @@ import { decodePng, downscale, encodePng } from './png.mjs';
 //                    warped so that every cell is exactly the same size and the 15 x 15 cells fill the picture (the artwork's cells
 //                    vary a little in size). A small margin of the artwork round the grid is kept (BOARD_MARGIN_CELLS), so the yards'
 //                    rims are not cut off. The four originals all have the same path colours, so each path (and its part of the
-//                    middle) is replaced by the artwork's own path of the right colour, turned into place, to match the yards.
+//                    middle) is repainted where it is in the right colour, to match the yards.
 //   board-top.png, board-bottom.png   the water of ludo-board3.png above and below the board, as it is in the artwork (not turned or
 //                    warped), as wide as board.png; the edge next to the board fades out, over the margin, into board.png
 //   setup-popup.png, setup-popup-local.png   the "How many players?" popups of Player vs Computer and Local Multiplayer from img/UI boards,
@@ -93,38 +93,115 @@ function sharpen({ width, height, pixels }, amount) {
 
 // The artwork's paths, clockwise from the left one: their colours, and their coloured cells (the start cell and the home column).
 const ART_PATHS = ['green', 'yellow', 'blue', 'red'];
-const PATH_EDGE = Math.round(CELL_PX / 12); // the paint reaches a few pixels past its cells in the artwork
+const PATH_EDGE = 5; // the paint reaches just past its cells in the artwork
 const PATH_CELLS = PLAYER_IDS.map((seat) => [...HOME_LANE_CELLS[seat], TRACK_CELLS[START_INDEX[seat]]]);
+const HUE_REACH = 22; // degrees round a path's own colour that count as its paint (the wooden gates' brown stays outside)
 
-// Replaces each path of the square `board` by the path of the colour its yard has, copied from where the artwork has it and turned
-// into place. The grid is square and the same on all four sides, so a turned path lands exactly on the cells.
-function matchPaths(board, colour) {
-  const { width: n, pixels } = board;
-  const art = Buffer.from(pixels);
+function toHsv(r, g, b) {
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const sixth = !d ? 0 : max === r ? (g - b) / d : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(sixth * 60 + 360) % 360, max ? d / max : 0, max];
+}
+
+function toRgb(h, s, v) {
+  const channel = (n) => {
+    const k = (n + h / 60) % 6;
+    return Math.round(v - v * s * Math.max(0, Math.min(k, 4 - k, 1)));
+  };
+  return [channel(5), channel(3), channel(1)];
+}
+
+// Calls `visit` with the pixel offset of everything belonging to `path`: its cells and its triangle of the middle square.
+function eachPathPixel(n, path, visit) {
   const margin = (n - CELL_PX * 15) / 2;
-  const [bottomLeft, topLeft, topRight, bottomRight] = BOARD_YARDS[colour];
-  [topLeft, topRight, bottomRight, bottomLeft].forEach((wanted, path) => {
-    const turns = (path - ART_PATHS.indexOf(wanted) + 4) % 4;
-    if (turns === 0) return;
-    const copy = (x, y) => {
-      let sx = x;
-      let sy = y;
-      for (let i = 0; i < turns; i++) [sx, sy] = [sy, n - 1 - sx];
-      art.copy(pixels, (y * n + x) * 4, (sy * n + sx) * 4, (sy * n + sx) * 4 + 4);
-    };
-    for (const [c, r] of PATH_CELLS[path]) {
-      for (let y = margin + r * CELL_PX - PATH_EDGE; y < margin + (r + 1) * CELL_PX + PATH_EDGE; y++) {
-        for (let x = margin + c * CELL_PX - PATH_EDGE; x < margin + (c + 1) * CELL_PX + PATH_EDGE; x++) copy(x, y);
+  for (const [c, r] of PATH_CELLS[path]) {
+    for (let y = margin + r * CELL_PX - PATH_EDGE; y < margin + (r + 1) * CELL_PX + PATH_EDGE; y++) {
+      for (let x = margin + c * CELL_PX - PATH_EDGE; x < margin + (c + 1) * CELL_PX + PATH_EDGE; x++) visit((y * n + x) * 4);
+    }
+  }
+  for (let y = margin + 6 * CELL_PX; y < margin + 9 * CELL_PX; y++) {
+    for (let x = margin + 6 * CELL_PX; x < margin + 9 * CELL_PX; x++) {
+      const dx = x + 0.5 - n / 2;
+      const dy = y + 0.5 - n / 2;
+      const side = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 2) : dy < 0 ? 1 : 3;
+      if (side === path) visit((y * n + x) * 4);
+    }
+  }
+}
+
+// The usual hue, strength and brightness of a path's paint, from the middle of its home column.
+function paintOf({ width: n, pixels }, path) {
+  const margin = (n - CELL_PX * 15) / 2;
+  const samples = [[], [], []];
+  for (const [c, r] of PATH_CELLS[path].slice(0, -1)) {
+    for (let y = margin + r * CELL_PX + 12; y < margin + (r + 1) * CELL_PX - 12; y += 3) {
+      for (let x = margin + c * CELL_PX + 12; x < margin + (c + 1) * CELL_PX - 12; x += 3) {
+        const at = (y * n + x) * 4;
+        toHsv(pixels[at], pixels[at + 1], pixels[at + 2]).forEach((v, i) => samples[i].push(v));
       }
     }
-    // this path's quarter of the middle square: the triangle on its side
-    for (let y = margin + 6 * CELL_PX; y < margin + 9 * CELL_PX; y++) {
-      for (let x = margin + 6 * CELL_PX; x < margin + 9 * CELL_PX; x++) {
-        const dx = x + 0.5 - n / 2;
-        const dy = y + 0.5 - n / 2;
-        const side = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 0 : 2) : dy < 0 ? 1 : 3;
-        if (side === path) copy(x, y);
-      }
+  }
+  return samples.map((list) => {
+    if (samples[0] === list) list = list.map((h) => (h > 300 ? h - 360 : h)); // reds lie on both sides of 0
+    list.sort((p, q) => p - q);
+    return list[Math.floor(list.length / 2)];
+  });
+}
+
+// The paint that hangs together with the middles of the path's cells and its triangle. A yellowish screw head on a wooden gate next
+// to the path has the gate's outline round it, so it is not reached.
+function connectedPaint(n, path, weights) {
+  const margin = (n - CELL_PX * 15) / 2;
+  const found = new Set();
+  const queue = [];
+  const reach = (at) => {
+    if (found.has(at) || !(weights.get(at) > 0)) return;
+    found.add(at);
+    queue.push(at);
+  };
+  for (const [c, r] of PATH_CELLS[path]) {
+    for (let y = margin + r * CELL_PX + 16; y < margin + (r + 1) * CELL_PX - 16; y++) {
+      for (let x = margin + c * CELL_PX + 16; x < margin + (c + 1) * CELL_PX - 16; x++) reach((y * n + x) * 4);
+    }
+  }
+  const inMiddle = (at) => {
+    const x = (at / 4) % n;
+    const y = Math.floor(at / 4 / n);
+    return x >= margin + 6 * CELL_PX && x < margin + 9 * CELL_PX && y >= margin + 6 * CELL_PX && y < margin + 9 * CELL_PX;
+  };
+  for (const at of weights.keys()) if (inMiddle(at)) reach(at);
+  while (queue.length) {
+    const at = queue.pop();
+    for (const step of [-4, 4, -n * 4, n * 4]) reach(at + step);
+  }
+  return found;
+}
+
+// Paints each path of `board` in the colour its yard has, where it is: only the path's own paint changes, so the cells, stars and
+// gates stay exactly as the artwork draws them.
+function matchPaths(board, colour) {
+  const { width: n, pixels } = board;
+  const paints = ART_PATHS.map((_, path) => paintOf(board, path));
+  const [bottomLeft, topLeft, topRight, bottomRight] = BOARD_YARDS[colour];
+  [topLeft, topRight, bottomRight, bottomLeft].forEach((wanted, path) => {
+    const to = ART_PATHS.indexOf(wanted);
+    if (to === path) return;
+    const [fromHue, fromSat, fromVal] = paints[path];
+    const [toHue, toSat, toVal] = paints[to];
+    const weights = new Map(); // how much of each of the path's pixels is its paint
+    eachPathPixel(n, path, (at) => {
+      const [h, s] = toHsv(pixels[at], pixels[at + 1], pixels[at + 2]);
+      const off = ((h - fromHue + 540) % 360) - 180;
+      // soft at the ends of the range, so the edge between paint and white stays smooth
+      weights.set(at, Math.max(0, Math.min(1, (HUE_REACH - Math.abs(off)) / 6)) * Math.max(0, Math.min(1, (s - 0.12) / 0.2)));
+    });
+    for (const at of connectedPaint(n, path, weights)) {
+      const weight = weights.get(at);
+      const [h, s, v] = toHsv(pixels[at], pixels[at + 1], pixels[at + 2]);
+      const off = ((h - fromHue + 540) % 360) - 180;
+      const rgb = toRgb((toHue + off * 0.5 + 360) % 360, Math.min(1, (s * toSat) / fromSat), Math.min(255, (v * toVal) / fromVal));
+      for (let c = 0; c < 3; c++) pixels[at + c] = Math.round(pixels[at + c] * (1 - weight) + rgb[c] * weight);
     }
   });
 }
