@@ -28,8 +28,8 @@ function groupTokens(tokens) {
 // Cells with this many tokens or more get a small count for each colour standing there.
 export const STACK_NOTE_FROM = 2;
 
-// For every cell holding STACK_NOTE_FROM or more tokens, one entry for each colour standing there: where that colour's first token
-// is drawn (its slot, so the count can sit on it) and how many tokens of that colour the cell holds.
+// For every cell holding STACK_NOTE_FROM or more tokens, one entry for each colour standing there: the middle of where that
+// colour's tokens are drawn (so the count can sit among them), their scale and how many tokens of that colour the cell holds.
 // [{ colour, count, gx, gy, scale }]
 export function stackBadges(tokens) {
   const slots = computeTokenSlots(tokens);
@@ -39,10 +39,13 @@ export function stackBadges(tokens) {
     const byColour = new Map();
     for (const { key } of group) {
       const colour = key.slice(0, key.lastIndexOf('-'));
-      if (!byColour.has(colour)) byColour.set(colour, { first: key, count: 0 });
-      byColour.get(colour).count += 1;
+      if (!byColour.has(colour)) byColour.set(colour, []);
+      byColour.get(colour).push(slots.get(key));
     }
-    for (const [colour, { first, count }] of byColour) badges.push({ colour, count, ...slots.get(first) });
+    for (const [colour, own] of byColour) {
+      const middle = (of) => own.reduce((sum, slot) => sum + slot[of], 0) / own.length;
+      badges.push({ colour, count: own.length, gx: middle('gx'), gy: middle('gy'), scale: own[0].scale });
+    }
   }
   return badges;
 }

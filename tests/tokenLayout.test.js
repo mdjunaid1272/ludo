@@ -16,7 +16,8 @@ describe('stackBadges', () => {
   it('gives the colour that has several tokens in one cell its count, on the first of its tokens', () => {
     const slots = computeTokenSlots(all({ red: [4, 4, -1, -1] }));
     const badges = stackBadges(all({ red: [4, 4, -1, -1] }));
-    expect(badges).toEqual([{ colour: 'red', count: 2, ...slots.get(tokenKey('red', 0)) }]);
+    const [a, b] = [0, 1].map((i) => slots.get(tokenKey('red', i)));
+    expect(badges).toEqual([{ colour: 'red', count: 2, gx: (a.gx + b.gx) / 2, gy: (a.gy + b.gy) / 2, scale: a.scale }]); // between the two
     expect(stackBadges(all({ red: [4, 4, 4, -1] })).map((b) => [b.colour, b.count])).toEqual([['red', 3]]);
     expect(stackBadges(all({ red: [4, 4, 4, 4] })).map((b) => [b.colour, b.count])).toEqual([['red', 4]]);
   });
