@@ -316,9 +316,8 @@ export class PhaserGameView {
     slideIn(this.scene, views, { dy: -70, delay: 150, stagger: 45, duration: 320 });
   }
 
-  announceCapture(player, captured) {
-    const victims = [...new Set(captured.map((c) => this.nameOf(c.player)))].join(', ');
-    this.say(player, ` captured ${victims}!`);
+  announceCapture(player) {
+    this.hud.setStatus('', this.palette.textColor(player)); // no text: the captured token running home says it
   }
 
   // Each captured token flashes where it stood, a ring bursts out, then it runs back along the track to its yard.
