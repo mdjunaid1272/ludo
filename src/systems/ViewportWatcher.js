@@ -9,6 +9,9 @@ export function watchViewport(game, { debounceMs = 200, getSize = () => ({ w: wi
   let timer = null;
 
   const refresh = () => {
+    // A phone's keyboard can shrink the window while a field is being typed in; rebuilding then would throw the field away.
+    // Closing the keyboard resizes again, and that one is handled.
+    if (globalThis.document?.activeElement?.tagName === 'INPUT') return;
     const { w, h, allowLandscape = true } = getSize();
     game.scale.refresh?.(); // the container may have been resized by getSize(): fit the canvas into it again
     const changed = applyViewport(w, h, allowLandscape);

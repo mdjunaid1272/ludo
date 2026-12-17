@@ -18,6 +18,7 @@ import { UI } from '../ui/theme.js';
 import { sharpCamera } from '../systems/sharpness.js';
 import { codeGeometry } from '../config/codeBoard.js';
 import { glossyKey } from '../ui/GlossyKey.js';
+import { codeInput } from '../ui/codeInput.js';
 
 // What to tell people when the server says no (the server's own wording is used for anything not listed).
 const FRIENDLY = {
@@ -261,6 +262,7 @@ export class OnlineScene extends Phaser.Scene {
   build_join() {
     // Desktop: type the letters, Backspace to delete, Enter to join.
     this.keyHandler = (event) => {
+      if (this.codeField && event.target === this.codeField.element) return; // the field reports what it gets itself
       const key = event.key?.toUpperCase();
       if (event.key === 'Backspace') this.deleteLetter();
       else if (event.key === 'Enter') this.submitCode();
@@ -274,14 +276,14 @@ export class OnlineScene extends Phaser.Scene {
 
   // The "Join room" board (src/config/codeBoard.js), scaled to the screen, with the slots and glossy keys on it.
   buildCodeBoard() {
-    const g = codeGeometry(ROOM_CODE_LENGTH, ROOM_CODE_ALPHABET.length);
+    const g = codeGeometry(ROOM_CODE_LENGTH);
     const k = Math.min((layout.width - 12) / g.width, (layout.height - 24) / g.height);
     const left = (layout.width - g.width * k) / 2;
-    const top = (layout.height - g.height * k) / 2;
+    const top = Math.min((layout.height - g.height * k) / 2, layout.height * 0.07); // high up, clear of the phone's keyboard
     const at = ({ x, y, w, h }) => ({ x: left + x * k, y: top + y * k, w: w * k, h: h * k });
     const write = ({ x, y, size }, words, color) => this.own(addText(this, left + x * k, top + y * k, words, { fontSize: `${size * k}px`, color }).setOrigin(0.5));
 
-    this.own(this.add.image(layout.width / 2, layout.height / 2, CODE_BOARD_IMAGE)).setDisplaySize(g.width * k, g.height * k);
+    this.own(this.add.image(layout.width / 2, top + (g.height * k) / 2, CODE_BOARD_IMAGE)).setDisplaySize(g.width * k, g.height * k);
     write(g.title, 'Join room', '#ffffff');
     write(g.caption, 'Enter the room code', '#ffe66a');
     this.boxes = g.slots.map((slot) => {
@@ -290,14 +292,24 @@ export class OnlineScene extends Phaser.Scene {
       const text = this.own(addText(this, r.x, r.y, '', { fontSize: `${g.slotFont * k}px`, color: '#ffffff' }).setOrigin(0.5));
       return { r, bg, text, glossy: true };
     });
-    g.keys.forEach((spot, i) => {
-      const letter = ROOM_CODE_ALPHABET[i];
-      this.own(glossyKey(this, { ...at(spot), label: letter, color: 0x1877f2, fontSize: g.keyFont * k, onClick: () => this.typeLetter(letter) }));
-    });
+    write(g.hint, 'Tap the boxes to type', '#d9ccff');
     const action = (i, label, color, onClick) => this.own(glossyKey(this, { ...at(g.actions[i]), label, color, fontSize: g.actionFont * k, onClick }));
     action(0, 'Back', 0x8e44ec, () => this.show('friends'));
-    action(1, 'Delete', 0xe8403a, () => this.deleteLetter());
-    this.joinButton = action(2, 'Join', 0x22a83a, () => this.submitCode());
+    this.joinButton = action(1, 'Join', 0x22a83a, () => this.submitCode());
+
+    const [first] = this.boxes;
+    const last = this.boxes[this.boxes.length - 1];
+    this.codeField = codeInput(this, {
+      area: { left: first.r.x - first.r.w / 2, top: first.r.y - first.r.h / 2, width: last.r.x - first.r.x + first.r.w, height: first.r.h },
+      alphabet: ROOM_CODE_ALPHABET,
+      length: ROOM_CODE_LENGTH,
+      onChange: (value) => {
+        this.entry = value;
+        this.refreshCode();
+      },
+      onEnter: () => this.submitCode(),
+    });
+    this.codeField?.set(this.entry);
   }
 
   // Drawn without pictures.
@@ -327,17 +339,21 @@ export class OnlineScene extends Phaser.Scene {
   removeKeys() {
     if (this.keyHandler) this.input?.keyboard?.off('keydown', this.keyHandler);
     this.keyHandler = null;
+    this.codeField?.remove();
+    this.codeField = null;
   }
 
   typeLetter(letter) {
     if (this.screen !== 'join' || this.entry.length >= ROOM_CODE_LENGTH) return;
     this.entry += letter;
+    this.codeField?.set(this.entry);
     this.refreshCode();
   }
 
   deleteLetter() {
     if (this.screen !== 'join') return;
     this.entry = this.entry.slice(0, -1);
+    this.codeField?.set(this.entry);
     this.refreshCode();
   }
 
