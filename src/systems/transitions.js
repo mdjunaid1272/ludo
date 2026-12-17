@@ -83,6 +83,13 @@ export function growIn(scene, objects, { delay = 0, stagger = 90, duration = 360
   });
 }
 
+// A slow endless swell and settle, to draw the eye to the button to press next.
+export function pulse(scene, object, { by = 1.05, duration = 650, delay = 0 } = {}) {
+  if (!scene.tweens?.add || typeof object?.setScale !== 'function') return;
+  const { scaleX = 1, scaleY = 1 } = object;
+  scene.tweens.add({ targets: object, scaleX: scaleX * by, scaleY: scaleY * by, duration, delay, yoyo: true, repeat: -1, ease: 'Sine.easeInOut' });
+}
+
 // A slow endless up-and-down float.
 export function float(scene, object, { distance = 8, duration = 1600, delay = 0 } = {}) {
   if (!scene.tweens?.add || !object) return;

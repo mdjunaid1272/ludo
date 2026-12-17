@@ -11,7 +11,7 @@ import { Button } from '../objects/Button.js';
 import { addBackground } from '../ui/background.js';
 import { PLAY_ONLINE_SIZE, ROOM_CODE_ALPHABET, ROOM_CODE_LENGTH } from '../online/protocol.js';
 import { onlineSession } from '../online/session.js';
-import { fadeIn, goTo, slideIn } from '../systems/transitions.js';
+import { fadeIn, float, goTo, pulse, slideIn } from '../systems/transitions.js';
 import { Toast } from '../ui/Toast.js';
 import { addText } from '../ui/SpriteText.js';
 import { UI } from '../ui/theme.js';
@@ -160,12 +160,21 @@ export class OnlineScene extends Phaser.Scene {
 
   clearLayer() {
     this.removeKeys();
-    for (const item of this.layer) item.destroy();
+    for (const item of this.layer) {
+      this.tweens?.killTweensOf?.(item); // the endless ones would otherwise run on
+      item.destroy();
+    }
+    this.pulsing = null;
     this.layer = [];
   }
 
   show(screen) {
     if (!this.alive) return;
+    // A screen that is new slides in. One rebuilt because the room changed stays put, except in the first moment, when the server's
+    // first messages arrive together and would cut the entrance off.
+    const now = this.time?.now ?? 0;
+    if (screen !== this.screen) this.enteredAt = now;
+    this.arriving = screen !== this.screen || now - this.enteredAt < 150;
     this.clearLayer();
     this.screen = screen;
     this[`build_${screen}`]();
@@ -176,9 +185,12 @@ export class OnlineScene extends Phaser.Scene {
     // the With Friends screens (and a private room you come back to) say so; Play Online keeps its own title
     const { room } = this.session;
     const friends = this.intent === 'friends' || Boolean(room && !room.matchmaking);
-    this.own(addText(this, layout.width / 2, o.titleY, friends ? 'With Friends' : 'Online Multiplayer',{ fontSize: `${o.titleFont}px`, color: '#ffffff' }).setOrigin(0.5));
+    const title = this.own(addText(this, layout.width / 2, o.titleY, friends ? 'With Friends' : 'Online Multiplayer',{ fontSize: `${o.titleFont}px`, color: '#ffffff' }).setOrigin(0.5));
+    if (this.arriving) slideIn(this, [title], { dy: -60, duration: 380 });
+    float(this, title, { distance: 4, duration: 1500, delay: 500 });
     if (info) {
-      this.own(addText(this, layout.width / 2, o.infoY, info, { fontSize: `${o.infoFont}px`, color: UI.muted, align: 'center' }).setOrigin(0.5));
+      const line = this.own(addText(this, layout.width / 2, o.infoY, info, { fontSize: `${o.infoFont}px`, color: UI.muted, align: 'center' }).setOrigin(0.5));
+      if (this.arriving) slideIn(this, [line], { dy: 0, duration: 300, delay: 150, ease: 'Linear' });
     }
   }
 
@@ -186,7 +198,10 @@ export class OnlineScene extends Phaser.Scene {
   stack(items) {
     const { stack } = layout.online;
     items.forEach((item, i) => {
-      this.own(new Button(this, layout.width / 2, stack.ys[i] + (item.lower ?? 0) * stack.h, { label: item.label, color: item.color, width: stack.w, height: stack.h, fontSize: stack.font, onClick: item.onClick }).setEnabled(item.enabled !== false));
+      const button = this.own(new Button(this, layout.width / 2, stack.ys[i] + (item.lower ?? 0) * stack.h, { label: item.label, color: item.color, width: stack.w, height: stack.h, fontSize: stack.font, onClick: item.onClick }).setEnabled(item.enabled !== false));
+      // from left and right in turn, then the choices keep bobbing
+      if (this.arriving) slideIn(this, [button], { dx: i % 2 ? 280 : -280, dy: 0, duration: 380, delay: 80 + i * 90 });
+      if (item.label !== 'Back' && item.label !== 'Cancel') float(this, button, { distance: 5, duration: 1100, delay: 700 + i * 220 });
     });
   }
 
@@ -315,6 +330,7 @@ export class OnlineScene extends Phaser.Scene {
       onEnter: () => this.submitCode(),
     });
     this.codeField?.set(this.entry);
+    if (this.arriving) slideIn(this, this.layer, { dy: -70, duration: 420 }); // the board and all on it drop in together
   }
 
   // Drawn without pictures.
@@ -363,8 +379,16 @@ export class OnlineScene extends Phaser.Scene {
   }
 
   refreshCode() {
-    this.boxes.forEach(({ r, bg, text, glossy }, i) => {
-      text.setText(this.entry[i] ?? '');
+    this.boxes.forEach((box, i) => {
+      const { r, bg, text, glossy } = box;
+      const letter = this.entry[i] ?? '';
+      text.setText(letter);
+      if (letter && letter !== box.letter && this.tweens?.add) {
+        // a typed letter pops into its box
+        text.setScale(1.8);
+        this.tweens.add({ targets: text, scale: 1, duration: 220, ease: 'Back.easeOut' });
+      }
+      box.letter = letter;
       const active = i === this.entry.length;
       if (glossy) {
         const radius = r.w * 0.18;
@@ -382,7 +406,16 @@ export class OnlineScene extends Phaser.Scene {
         .lineStyle(active ? 4 : 2, active ? UI.accent : UI.border, 1)
         .strokeRoundedRect(r.x - r.w / 2, r.y - r.h / 2, r.w, r.h, 14);
     });
-    this.joinButton.setEnabled(this.entry.length === ROOM_CODE_LENGTH);
+    const ready = this.entry.length === ROOM_CODE_LENGTH;
+    this.joinButton.setEnabled(ready);
+    if (ready && this.pulsing !== this.joinButton) {
+      this.pulsing = this.joinButton;
+      pulse(this, this.joinButton, { by: 1.07, duration: 450 });
+    } else if (!ready && this.pulsing === this.joinButton) {
+      this.pulsing = null;
+      this.tweens?.killTweensOf?.(this.joinButton);
+      this.joinButton.setScale?.(1);
+    }
   }
 
   submitCode() {
@@ -412,6 +445,8 @@ export class OnlineScene extends Phaser.Scene {
         .setInteractive({ useHandCursor: true }),
     );
     code.on('pointerdown', () => this.copyCode(room.code));
+    if (this.arriving) slideIn(this, [code], { dy: -40, duration: 360, delay: 200 });
+    pulse(this, code, { by: 1.08, duration: 800, delay: 700 });
 
     if (this.textures?.exists?.(ROOM_BUTTON_IMAGES.leave)) return this.pictureSeats(room, host);
 
@@ -450,20 +485,30 @@ export class OnlineScene extends Phaser.Scene {
     PLAYERS.forEach((p, i) => {
       const player = palette.entry(p.id);
       const seat = room.seats.find((s) => s.color === p.id);
-      this.pictureSeat(first.x, top + h / 2 + i * (h + gap), w, player, seat, host, seat && avatars[seat.color]);
+      const parts = this.pictureSeat(first.x, top + h / 2 + i * (h + gap), w, player, seat, host, seat && avatars[seat.color]);
+      const taken = seat ? seat.color : null;
+      if (this.arriving) slideIn(this, parts, { dx: i % 2 ? 320 : -320, dy: 0, duration: 420, delay: 150 + i * 90 });
+      else if (taken && !this.seen.has(taken)) slideIn(this, parts, { dx: -60, dy: 0, duration: 320 }); // someone has just sat down
+      if (taken) this.seen.add(taken);
+      else this.seen.delete(p.id);
     });
 
     const free = room.maxSeats - room.seats.length;
     const rowsEnd = top + PLAYERS.length * (h + gap);
+    let order = 0;
     const button = (x, y, name, width, onClick, enabled = true) => {
       const crop = ROOM_BUTTON_CROPS[name];
       const image = this.own(this.add.image(x, y, ROOM_BUTTON_IMAGES[name])).setDisplaySize(width, (width * crop.h) / crop.w);
+      if (this.arriving) slideIn(this, [image], { dy: 90, duration: 380, delay: 500 + order++ * 90 });
       if (!enabled) return image.setTint(0x777777);
+      const { scaleX, scaleY } = image;
+      if (name === 'start') pulse(this, image, { delay: 1000 });
       image.setInteractive({ useHandCursor: true });
       image.on('pointerover', () => image.setTint(0xe4e4e4));
       image.on('pointerout', () => image.clearTint());
       image.on('pointerdown', () => {
         audio.play('click');
+        this.tweens?.add({ targets: image, scaleX: scaleX * 0.93, scaleY: scaleY * 0.93, duration: 70, yoyo: true });
         onClick();
       });
       return image;
@@ -482,9 +527,10 @@ export class OnlineScene extends Phaser.Scene {
     button(a2.x, portrait ? firstY + (host ? height + gap : 0) : a2.y, 'leave', across(leave, height), () => this.back());
   }
 
-  // One seat's row: who sits there, and what tapping it does.
+  // One seat's row: who sits there, and what tapping it does. Returns what it is made of, to be animated together.
   pictureSeat(cx, cy, w, player, seat, host, avatar) {
     const { session } = this;
+    const from = this.layer.length;
     const { status, tap } = this.seatState(player, seat, host);
     const k = w / ROOM_ROW_MADE_WIDTH;
     const left = cx - w / 2;
@@ -512,6 +558,7 @@ export class OnlineScene extends Phaser.Scene {
       row.setInteractive({ useHandCursor: true });
       row.on('pointerdown', tap);
     }
+    return this.layer.slice(from);
   }
 
   // "Play online": waiting to be matched. Shows who has been found and a countdown; when it reaches zero the
