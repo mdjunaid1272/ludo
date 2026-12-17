@@ -43,6 +43,9 @@ const make = (scene, label, extra = {}) => new Button(scene, 0, 0, { label, colo
 describe('buttons labelled Back, Cancel or Reset defaults', () => {
   it('know their pictures', () => {
     expect(BUTTON_PICTURES).toEqual({
+      '1 friend': 'btn-friends-1',
+      '2 friends': 'btn-friends-2',
+      '3 friends': 'btn-friends-3',
       back: 'btn-back',
       cancel: 'btn-cancel',
       'reset defaults': 'btn-reset',
