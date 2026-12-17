@@ -13,6 +13,9 @@ import {
   resultsFrameExtra, resultsFrameFile, resultsRowFile,
 } from '../src/config/resultsBoard.js';
 import { CODE_FRAME_EXTRA, CODE_FRAME_FILE, CODE_RIBBON_WORDS } from '../src/config/codeBoard.js';
+import {
+  ROOM_BUTTON_CROPS, ROOM_CHAIR, ROOM_ROW_CROPS, ROOM_ROW_MADE_WIDTH, ROOM_SOURCE, ROOM_WINDOW, roomButtonFile, roomRowFile,
+} from '../src/config/roomLobby.js';
 import { decodePng, downscale, encodePng } from './png.mjs';
 
 // Prepares the pictures in img/elements for the game (npm run build:elements). The originals stay as they are; the game loads
@@ -722,6 +725,26 @@ function repairBackgroundDice({ width, pixels }) {
   }
 }
 
+// --- the private room's lobby --------------------------------------------------------------------------------------------
+function buildRoomLobby() {
+  const source = read(ROOM_SOURCE);
+  const scale = ROOM_ROW_MADE_WIDTH / ROOM_ROW_CROPS.green.w;
+  for (const [colour, crop] of Object.entries(ROOM_ROW_CROPS)) {
+    const row = cutRect(source, crop);
+    write(roomRowFile(colour), downscale(row, scale));
+    paintOut(row, ROOM_CHAIR);
+    const { x: cx, y: cy, r } = ROOM_WINDOW;
+    for (let y = cy - r; y <= cy + r; y++) {
+      for (let x = cx - r; x <= cx + r; x++) {
+        const at = (y * row.width + x) * 4 + 3;
+        row.pixels[at] = Math.round(row.pixels[at] * Math.max(0, Math.min(1, Math.hypot(x - cx, y - cy) - r + 0.5)));
+      }
+    }
+    write(roomRowFile(colour, true), downscale(row, scale));
+  }
+  for (const [name, crop] of Object.entries(ROOM_BUTTON_CROPS)) write(roomButtonFile(name), downscale(cutRect(source, crop), scale));
+}
+
 // --- the die ------------------------------------------------------------------------------------------------------------
 const DIE_CELL = 128; // the size of one face's cell in the made sheet
 const DIE_PX = 118; // the width the die is made, inside its cell
@@ -793,6 +816,7 @@ buildProfileBoard();
 buildResults();
 buildCodeBoard();
 buildLobbyRows();
+buildRoomLobby();
 buildPickBoards();
 buildDice();
 for (const [colour, file] of Object.entries(TOKENS)) buildToken(colour, file);

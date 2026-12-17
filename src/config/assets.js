@@ -27,6 +27,17 @@ import boardRedUrl from '../../img/elements/board-red.png';
 import boardYellowUrl from '../../img/elements/board-yellow.png';
 import leaveBoardUrl from '../../img/elements/leave-board.png';
 import chatBoardUrl from '../../img/elements/chat-board.png';
+import roomRowRedUrl from '../../img/elements/room-row-red.png';
+import roomRowRedTakenUrl from '../../img/elements/room-row-red-taken.png';
+import roomRowGreenUrl from '../../img/elements/room-row-green.png';
+import roomRowGreenTakenUrl from '../../img/elements/room-row-green-taken.png';
+import roomRowYellowUrl from '../../img/elements/room-row-yellow.png';
+import roomRowYellowTakenUrl from '../../img/elements/room-row-yellow-taken.png';
+import roomRowBlueUrl from '../../img/elements/room-row-blue.png';
+import roomRowBlueTakenUrl from '../../img/elements/room-row-blue-taken.png';
+import roomAddUrl from '../../img/elements/room-add.png';
+import roomStartUrl from '../../img/elements/room-start.png';
+import roomLeaveUrl from '../../img/elements/room-leave.png';
 import codeFrameUrl from '../../img/elements/code-frame.png';
 import resultsFrame2Url from '../../img/elements/results-frame-2.png';
 import resultsFrame3Url from '../../img/elements/results-frame-3.png';
@@ -132,6 +143,14 @@ export const RESULTS_FRAME_IMAGES = { 2: 'results-frame-2', 3: 'results-frame-3'
 export const RESULTS_ROW_IMAGES = ['results-row-1', 'results-row-2', 'results-row-3', 'results-row-4'];
 export const RESULTS_BUTTON_IMAGES = { again: 'results-again', home: 'results-home', blank: 'results-blank' };
 export const CODE_BOARD_IMAGE = 'code-frame'; // the room code screen (src/config/codeBoard.js)
+// The private room's lobby (src/config/roomLobby.js).
+export const ROOM_ROW_IMAGES = {
+  red: { free: 'room-row-red', taken: 'room-row-red-taken' },
+  green: { free: 'room-row-green', taken: 'room-row-green-taken' },
+  yellow: { free: 'room-row-yellow', taken: 'room-row-yellow-taken' },
+  blue: { free: 'room-row-blue', taken: 'room-row-blue-taken' },
+};
+export const ROOM_BUTTON_IMAGES = { add: 'room-add', start: 'room-start', leave: 'room-leave' };
 export const PICK_BOARD_IMAGES = { computer: 'pick-board', local: 'pick-board-local', online: 'pick-board-online' }; // the colour steps (src/config/pickBoard.js)
 export const tokenImageKey = (colorId) => `token-${colorId}`;
 export const ELEMENT_IMAGES = [
@@ -142,6 +161,17 @@ export const ELEMENT_IMAGES = [
   { key: LEAVE_BOARD_IMAGE, url: leaveBoardUrl },
   { key: CHAT_BOARD_IMAGE, url: chatBoardUrl },
   { key: PROFILE_BOARD_IMAGE, url: profileBoardUrl },
+  { key: ROOM_ROW_IMAGES.red.free, url: roomRowRedUrl },
+  { key: ROOM_ROW_IMAGES.red.taken, url: roomRowRedTakenUrl },
+  { key: ROOM_ROW_IMAGES.green.free, url: roomRowGreenUrl },
+  { key: ROOM_ROW_IMAGES.green.taken, url: roomRowGreenTakenUrl },
+  { key: ROOM_ROW_IMAGES.yellow.free, url: roomRowYellowUrl },
+  { key: ROOM_ROW_IMAGES.yellow.taken, url: roomRowYellowTakenUrl },
+  { key: ROOM_ROW_IMAGES.blue.free, url: roomRowBlueUrl },
+  { key: ROOM_ROW_IMAGES.blue.taken, url: roomRowBlueTakenUrl },
+  { key: ROOM_BUTTON_IMAGES.add, url: roomAddUrl },
+  { key: ROOM_BUTTON_IMAGES.start, url: roomStartUrl },
+  { key: ROOM_BUTTON_IMAGES.leave, url: roomLeaveUrl },
   { key: CODE_BOARD_IMAGE, url: codeFrameUrl },
   { key: RESULTS_FRAME_IMAGES[2], url: resultsFrame2Url },
   { key: RESULTS_FRAME_IMAGES[3], url: resultsFrame3Url },

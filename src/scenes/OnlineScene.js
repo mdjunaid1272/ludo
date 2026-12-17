@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { CODE_BOARD_IMAGE, AVATAR_KEYS, LOBBY_ROW_IMAGES, LOBBY_SEARCH_IMAGE, LOBBY_YOU_IMAGE } from '../config/assets.js';
+import { CODE_BOARD_IMAGE, ROOM_BUTTON_IMAGES, ROOM_ROW_IMAGES, AVATAR_KEYS, LOBBY_ROW_IMAGES, LOBBY_SEARCH_IMAGE, LOBBY_YOU_IMAGE } from '../config/assets.js';
 import { COLORS, PLAYERS } from '../config/constants.js';
 import { LOBBY_MADE_WIDTH, LOBBY_PLAYER_ROW, LOBBY_SEARCH_ROW } from '../config/lobbyBoard.js';
 import { assignAvatars } from '../game/avatars.js';
@@ -18,6 +18,8 @@ import { UI } from '../ui/theme.js';
 import { sharpCamera } from '../systems/sharpness.js';
 import { codeGeometry } from '../config/codeBoard.js';
 import { glossyKey } from '../ui/GlossyKey.js';
+import { ROOM_BUTTON_CROPS, ROOM_ROW, ROOM_ROW_MADE_WIDTH } from '../config/roomLobby.js';
+import { audio } from '../systems/audio.js';
 import { codeInput } from '../ui/codeInput.js';
 
 // What to tell people when the server says no (the server's own wording is used for anything not listed).
@@ -408,6 +410,8 @@ export class OnlineScene extends Phaser.Scene {
     );
     code.on('pointerdown', () => this.copyCode(room.code));
 
+    if (this.textures?.exists?.(ROOM_BUTTON_IMAGES.leave)) return this.pictureSeats(room, host);
+
     const free = room.maxSeats - room.seats.length;
     const palette = this.roomPalette(room);
     PLAYERS.forEach((p, i) => this.seatRow(palette.entry(p.id), room.seats.find((s) => s.color === p.id), lb.seats[i], host, free));
@@ -420,6 +424,91 @@ export class OnlineScene extends Phaser.Scene {
       action(a1, 'Start game', UI.ok, () => session.send({ t: 'start' }), room.seats.length >= 2);
     }
     action(a2, 'Leave', UI.danger, () => this.back());
+  }
+
+  // The lobby's four seat rows and its buttons from the pictures (src/config/roomLobby.js). In portrait the buttons stand under the
+  // rows; in landscape the rows are on the right and the buttons stay in the left column.
+  pictureSeats(room, host) {
+    const lb = layout.online.lobby;
+    const portrait = layout.orientation === 'portrait';
+    const first = lb.seats[0];
+    const top = first.y - first.h / 2;
+    const gap = 8;
+    const ratio = ROOM_ROW.height / ROOM_ROW_MADE_WIDTH;
+    // Add computer and Start game stand side by side, together as wide as a row: this is their height for each unit of that width
+    const tall = ROOM_BUTTON_CROPS.add.h / (ROOM_BUTTON_CROPS.add.w + ROOM_BUTTON_CROPS.start.w);
+    const under = portrait ? (host ? 2 : 1) * tall : 0;
+    const spare = layout.height - 16 - top - gap * (PLAYERS.length + 2);
+    const w = Math.min(portrait ? layout.width - 20 : first.w, spare / (PLAYERS.length * ratio + under));
+    const h = w * ratio;
+
+    const palette = this.roomPalette(room);
+    const avatars = assignAvatars(PLAYERS.map((p) => p.id), room.code, AVATAR_KEYS);
+    PLAYERS.forEach((p, i) => {
+      const player = palette.entry(p.id);
+      const seat = room.seats.find((s) => s.color === p.id);
+      this.pictureSeat(first.x, top + h / 2 + i * (h + gap), w, player, seat, host, seat && avatars[seat.color]);
+    });
+
+    const free = room.maxSeats - room.seats.length;
+    const rowsEnd = top + PLAYERS.length * (h + gap);
+    const button = (x, y, name, width, onClick, enabled = true) => {
+      const crop = ROOM_BUTTON_CROPS[name];
+      const image = this.own(this.add.image(x, y, ROOM_BUTTON_IMAGES[name])).setDisplaySize(width, (width * crop.h) / crop.w);
+      if (!enabled) return image.setTint(0x777777);
+      image.setInteractive({ useHandCursor: true });
+      image.on('pointerover', () => image.setTint(0xe4e4e4));
+      image.on('pointerout', () => image.clearTint());
+      image.on('pointerdown', () => {
+        audio.play('click');
+        onClick();
+      });
+      return image;
+    };
+    const [a0, a1, a2] = lb.actions;
+    const { add, start, leave } = ROOM_BUTTON_CROPS;
+    const across = (crop, height) => (crop.w * height) / crop.h;
+    const height = portrait ? (w - gap) * tall : (a0.w * add.h) / add.w;
+    const firstY = portrait ? rowsEnd + gap + height / 2 : a0.y;
+    if (host) {
+      const x0 = portrait ? first.x - w / 2 + across(add, height) / 2 : a0.x;
+      const x1 = portrait ? first.x + w / 2 - across(start, height) / 2 : a1.x;
+      button(x0, firstY, 'add', across(add, height), () => this.session.send({ t: 'addAi' }), free > 0);
+      button(x1, firstY, 'start', portrait ? across(start, height) : a1.w, () => this.session.send({ t: 'start' }), room.seats.length >= 2);
+    }
+    button(a2.x, portrait ? firstY + (host ? height + gap : 0) : a2.y, 'leave', across(leave, height), () => this.back());
+  }
+
+  // One seat's row: who sits there, and what tapping it does.
+  pictureSeat(cx, cy, w, player, seat, host, avatar) {
+    const { session } = this;
+    const { status, tap } = this.seatState(player, seat, host);
+    const k = w / ROOM_ROW_MADE_WIDTH;
+    const left = cx - w / 2;
+    const top = cy - (ROOM_ROW.height * k) / 2;
+    const images = ROOM_ROW_IMAGES[player.colorId ?? player.id];
+    if (seat) {
+      const { window } = ROOM_ROW;
+      this.own(this.add.circle(left + window.x * k, top + window.y * k, window.r * k * 1.04, 0x1a0b3d));
+      if (avatar && this.textures.exists(avatar)) {
+        const face = this.own(this.add.image(left + window.x * k, top + window.y * k, avatar));
+        face.setScale((window.r * 2 * k * 1.04) / Math.min(face.width, face.height));
+      }
+    }
+    const row = this.own(this.add.image(cx, cy, seat ? images.taken : images.free)).setDisplaySize(w, ROOM_ROW.height * k);
+
+    const { text } = ROOM_ROW;
+    const widest = (seat ? text.takenWidth : text.freeWidth) * k;
+    const write = (dy, words, size, color) => {
+      const label = this.own(addText(this, left + text.x * k, top + (text.middle + dy) * k, words, { fontSize: `${size * k}px`, color }).setOrigin(0, 0.5));
+      if (label.width > widest) label.setScale(widest / label.width);
+    };
+    write(-text.apart, seat ? seat.name : player.label, text.name, '#ffffff');
+    write(text.apart, status, text.status, seat && seat.color === session.color ? '#ffe23a' : '#e8e0ff');
+    if (tap) {
+      row.setInteractive({ useHandCursor: true });
+      row.on('pointerdown', tap);
+    }
   }
 
   // "Play online": waiting to be matched. Shows who has been found and a countdown; when it reaches zero the
@@ -560,8 +649,8 @@ export class OnlineScene extends Phaser.Scene {
     if (subtitle) this.own(addText(this, x, r.y + font * 0.62, subtitle, { fontSize: `${small}px`, color: UI.muted }).setOrigin(0, 0.5));
   }
 
-  // One of the four colour rows: who sits there, and what tapping it does.
-  seatRow(player, seat, r, host) {
+  // What a seat's row says, and what tapping it does (null: nothing).
+  seatState(player, seat, host) {
     const { session } = this;
     const mine = player.id === session.color;
     let status = 'Empty (tap to sit)';
@@ -573,6 +662,14 @@ export class OnlineScene extends Phaser.Scene {
       status = `${mine ? 'You' : 'Player'}${seat.host ? ' - host' : ''}${seat.connected ? '' : ' - offline'}`;
       tap = null;
     }
+    return { status, tap };
+  }
+
+  // One of the four colour rows: who sits there, and what tapping it does.
+  seatRow(player, seat, r, host) {
+    const { session } = this;
+    const mine = player.id === session.color;
+    const { status, tap } = this.seatState(player, seat, host);
 
     const bg = this.own(this.add.graphics());
     bg.fillStyle(seat ? UI.panelLight : UI.panel, 1).fillRoundedRect(r.x - r.w / 2, r.y - r.h / 2, r.w, r.h, 12);
