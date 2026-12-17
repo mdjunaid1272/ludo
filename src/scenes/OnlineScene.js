@@ -173,7 +173,10 @@ export class OnlineScene extends Phaser.Scene {
 
   header(info) {
     const o = layout.online;
-    this.own(addText(this, layout.width / 2, o.titleY, 'Online Multiplayer', { fontSize: `${o.titleFont}px`, color: '#ffffff' }).setOrigin(0.5));
+    // the With Friends screens (and a private room you come back to) say so; Play Online keeps its own title
+    const { room } = this.session;
+    const friends = this.intent === 'friends' || Boolean(room && !room.matchmaking);
+    this.own(addText(this, layout.width / 2, o.titleY, friends ? 'With Friends' : 'Online Multiplayer',{ fontSize: `${o.titleFont}px`, color: '#ffffff' }).setOrigin(0.5));
     if (info) {
       this.own(addText(this, layout.width / 2, o.infoY, info, { fontSize: `${o.infoFont}px`, color: UI.muted, align: 'center' }).setOrigin(0.5));
     }
