@@ -581,79 +581,77 @@ function buildCodeBoard() {
   write(CODE_FRAME_FILE, downscale(tall, RESULTS_SCALE));
 }
 
-// --- the right-hand die on the Leave game board ----------------------------------------------------------------------------
-// The artwork's die has a lone pip off to one side, a faded one in the middle and two faces showing 2. Its pips are repainted to make a
-// real die: 5 in front, 1 on top, 3 on the right. All positions are measured on an eight times enlargement from (788, 36).
-function repairLeaveDie({ width, pixels }) {
-  const at = (x, y) => (Math.round(y) * width + Math.round(x)) * 4;
-  const X = (v) => 788 + v / 8;
-  const Y = (v) => 36 + v / 8;
+// --- the dice on the Leave game board --------------------------------------------------------------------------------------
+// The artwork's two dice are painted unevenly (the right one is not a possible die at all), so two of the game's own dice are laid over
+// them, tilted the same way. Positions are in pixels of the board's original picture; the second is in front, as the artwork has it.
+const LEAVE_DICE = [
+  { face: 6, x: 845, y: 99, size: 114, degrees: 19 },
+  { face: 5, x: 740, y: 103, size: 114, degrees: -18 },
+];
+const OUTLINE = [74, 22, 8]; // the dark line round everything in the artwork
+const OUTLINE_PX = 2.6;
 
-  // paint a pip out: its pixels take the average of their neighbours, over and over, until the face around it has closed over it
-  const smooth = (cx, cy, rx, ry) => {
-    const hole = [];
-    for (let y = Math.floor(Y(cy - ry)); y <= Math.ceil(Y(cy + ry)); y++) {
-      for (let x = Math.floor(X(cx - rx)); x <= Math.ceil(X(cx + rx)); x++) {
-        if (((x - X(cx)) / (rx / 8)) ** 2 + ((y - Y(cy)) / (ry / 8)) ** 2 <= 1) hole.push(at(x, y));
+// One face of dice-sheet.png, cut to the die.
+function sheetDie(face) {
+  const sheet = read('dice-sheet.png');
+  const cellW = sheet.width / 3;
+  const cellH = sheet.height / 2;
+  const col = (face - 1) % 3;
+  const row = Math.floor((face - 1) / 3);
+  let x0 = Infinity, y0 = Infinity, x1 = -1, y1 = -1;
+  for (let y = Math.floor(row * cellH); y < Math.floor((row + 1) * cellH); y++) {
+    for (let x = Math.floor(col * cellW); x < Math.floor((col + 1) * cellW); x++) {
+      if (sheet.pixels[(y * sheet.width + x) * 4 + 3] > 128) {
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
       }
-    }
-    for (let pass = 0; pass < 500; pass++) {
-      for (const i of hole) {
-        for (let c = 0; c < 3; c++) pixels[i + c] = Math.round((pixels[i - 4 + c] + pixels[i + 4 + c] + pixels[i - width * 4 + c] + pixels[i + width * 4 + c]) / 4);
-      }
-    }
-  };
-  smooth(383, 130, 96, 68); // the two on top
-  smooth(680, 230, 90, 58);
-  smooth(168, 518, 84, 84); // the lone one in front
-  smooth(412, 443, 66, 66); // the faded one
-  smooth(455, 862, 86, 66); // the one on the lower edge
-
-  // the dark smudge in the lower left corner, between the two dice
-  const shade = [...pixels.subarray(at(X(200), Y(735)), at(X(200), Y(735)) + 3)];
-  for (let y = Math.floor(Y(725)); y <= Math.ceil(Y(800)); y++) {
-    for (let x = Math.floor(X(92)); x <= Math.ceil(X(150)); x++) {
-      const i = at(x, y);
-      if (((x - X(106)) / 5.5) ** 2 + ((y - Y(762)) / 4.5) ** 2 <= 1 && pixels[i] < 170) for (let c = 0; c < 3; c++) pixels[i + c] = Math.round(shade[c] * 0.62); // the die's own face, in shadow
     }
   }
+  return cutRect(sheet, { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 });
+}
 
-  // a new pip: a black oval (radii rx, ry in pixels, leaning by `lean`) with a soft gleam, smooth at its edge
-  const pip = (cx, cy, rx, ry, lean) => {
-    const cos = Math.cos(lean);
-    const sin = Math.sin(lean);
-    const reach = Math.ceil(Math.max(rx, ry)) + 1;
-    for (let y = Math.floor(cy) - reach; y <= cy + reach; y++) {
-      for (let x = Math.floor(cx) - reach; x <= cx + reach; x++) {
-        let cover = 0;
-        let gleam = 0;
-        for (let sy = 0; sy < 4; sy++) {
-          for (let sx = 0; sx < 4; sx++) {
-            const dx = x + (sx + 0.5) / 4 - 0.5 - cx;
-            const dy = y + (sy + 0.5) / 4 - 0.5 - cy;
-            const u = (dx * cos + dy * sin) / rx;
-            const v = (dy * cos - dx * sin) / ry;
-            if (u * u + v * v > 1) continue;
-            cover += 1 / 16;
-            gleam += Math.max(0, 1 - Math.hypot(u + 0.3, v + 0.4) / 0.75) / 16;
-          }
+// Draws a die over `board`, turned and with a dark outline; each pixel is the average of 4 x 4 spots, so the edges stay smooth.
+function layDie({ width, pixels }, { face, x, y, size, degrees }) {
+  const die = downscale(sheetDie(face), (size * 2) / sheetDie(face).width);
+  const scale = die.width / size;
+  const cos = Math.cos((degrees * Math.PI) / 180);
+  const sin = Math.sin((degrees * Math.PI) / 180);
+  const sample = (px, py) => {
+    // a spot of the board, as a spot of the die picture
+    const dx = px - x;
+    const dy = py - y;
+    const u = Math.floor((dx * cos + dy * sin) * scale + die.width / 2);
+    const v = Math.floor((dy * cos - dx * sin) * scale + die.height / 2);
+    if (u < 0 || v < 0 || u >= die.width || v >= die.height) return null;
+    const at = (v * die.width + u) * 4;
+    return die.pixels[at + 3] > 128 ? at : null;
+  };
+  const ring = Array.from({ length: 12 }, (_, i) => [Math.cos((i * Math.PI) / 6) * OUTLINE_PX, Math.sin((i * Math.PI) / 6) * OUTLINE_PX]);
+  const reach = Math.ceil(size * 0.75);
+  for (let py = y - reach; py <= y + reach; py++) {
+    for (let px = x - reach; px <= x + reach; px++) {
+      if (py < 0 || px < 0 || px >= width) continue;
+      const sum = [0, 0, 0];
+      let covered = 0;
+      for (let sy = 0; sy < 4; sy++) {
+        for (let sx = 0; sx < 4; sx++) {
+          const qx = px + (sx + 0.5) / 4 - 0.5;
+          const qy = py + (sy + 0.5) / 4 - 0.5;
+          const at = sample(qx, qy);
+          if (at === null && !ring.some(([ox, oy]) => sample(qx + ox, qy + oy) !== null)) continue;
+          covered++;
+          for (let c = 0; c < 3; c++) sum[c] += at === null ? OUTLINE[c] : die.pixels[at + c];
         }
-        if (!cover) continue;
-        const i = at(x, y);
-        const ink = 14 + (gleam / cover) * 95;
-        for (let c = 0; c < 3; c++) pixels[i + c] = Math.round(pixels[i + c] * (1 - cover) + ink * cover);
       }
+      if (!covered) continue;
+      const i = (py * width + px) * 4;
+      for (let c = 0; c < 3; c++) pixels[i + c] = Math.round((pixels[i + c] * (16 - covered) + sum[c]) / 16);
+      pixels[i + 3] = Math.max(pixels[i + 3], Math.round((covered / 16) * 255));
     }
-  };
-  // five on the front face, placed between its corners (top left, top right, bottom right, bottom left)
-  const [tl, tr, br, bl] = [[140, 205], [590, 370], [495, 760], [80, 630]];
-  const onFace = (u, v) => [0, 1].map((k) => (tl[k] * (1 - u) + tr[k] * u) * (1 - v) + (bl[k] * (1 - u) + br[k] * u) * v);
-  for (const [u, v] of [[0.24, 0.24], [0.76, 0.24], [0.5, 0.5], [0.24, 0.76], [0.76, 0.76]]) {
-    const [x, y] = onFace(u, v);
-    pip(X(x), Y(y), 7, 6.8, 0);
   }
-  pip(X(505), Y(172), 10.5, 6.8, 0.34); // one on top
-  pip(X(652), Y(550), 5.6, 8.4, 0.38); // the middle of three on the right (its two others are the artwork's)
+}
+
+function repairLeaveDice(board) {
+  for (const die of LEAVE_DICE) layDie(board, die);
 }
 
 // --- the die ------------------------------------------------------------------------------------------------------------
@@ -721,7 +719,7 @@ for (const [colour, sheet] of Object.entries(SHEETS)) buildBoard(colour, sheet);
 buildStrips();
 buildSetupPopups();
 buildSettingsBoard();
-buildCutBoard(LEAVE_BOARD, LEAVE_BOARD_MADE_WIDTH, repairLeaveDie);
+buildCutBoard(LEAVE_BOARD, LEAVE_BOARD_MADE_WIDTH, repairLeaveDice);
 buildCutBoard(CHAT_BOARD, CHAT_BOARD_MADE_WIDTH);
 buildProfileBoard();
 buildResults();
