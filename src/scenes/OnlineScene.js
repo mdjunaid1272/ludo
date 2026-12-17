@@ -248,7 +248,7 @@ export class OnlineScene extends Phaser.Scene {
     };
     this.stack([
       ...[1, 2, 3].map((n) => ({ label: n === 1 ? '1 friend' : `${n} friends`, color: UI.info, onClick: make(n) })),
-      { label: 'Back', color: UI.neutral, onClick: () => this.show('friends') },
+      { label: 'Back', color: UI.neutral, lower: 0.35, onClick: () => this.show('friends') },
     ]);
   }
 
