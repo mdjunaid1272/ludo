@@ -573,8 +573,22 @@ export class OnlineScene extends Phaser.Scene {
       addText(this, lb.code.x, lb.code.y, '', { fontSize: `${lb.code.font}px`, color: '#ffd54f' }).setOrigin(0.5),
     );
     const endsAt = Date.now() + (room.matchMsLeft ?? 0);
-    const tick = () => counter.setText(full ? '...' : `${Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))}`);
+    let shown = null;
+    const tick = () => {
+      const value = full ? '...' : `${Math.max(0, Math.ceil((endsAt - Date.now()) / 1000))}`;
+      if (value === shown) return;
+      const first = shown === null;
+      shown = value;
+      counter.setText(value);
+      if (!first && this.tweens?.add) {
+        // each second of the countdown lands with a bounce
+        counter.setScale(1.45);
+        this.tweens.add({ targets: counter, scale: 1, duration: 280, ease: 'Back.easeOut' });
+      }
+    };
     tick();
+    if (this.arriving) slideIn(this, [counter], { dy: -40, duration: 360, delay: 200 });
+    if (full) pulse(this, counter, { by: 1.25, duration: 300 });
     const timer = this.time.addEvent({ delay: 250, loop: true, callback: tick });
     this.own({ destroy: () => timer.remove(false) });
 
@@ -602,14 +616,19 @@ export class OnlineScene extends Phaser.Scene {
     for (let i = 0; i < room.maxSeats; i++) {
       const y = top + h / 2 + i * (h + gap);
       const seat = room.seats[i];
+      const from = this.layer.length;
+      if (this.arriving && seat) this.seen.add(seat.color); // it comes in with the other rows
       if (seat) this.foundRow(first.x, y, w, seat, palette.entry(seat.color), avatars[seat.color]);
       else spinners.push(this.emptyRow(first.x, y, w));
+      if (this.arriving) slideIn(this, this.layer.slice(from), { dx: i % 2 ? 320 : -320, dy: 0, duration: 420, delay: 150 + i * 90 });
     }
     if (spinners.length) this.turnSpinners(spinners);
 
     const rowsEnd = top + room.maxSeats * (h + gap);
     const cancelY = portrait ? rowsEnd + 8 + cancel.h / 2 : cancel.y;
-    this.own(new Button(this, cancel.x, cancelY, { label: 'Cancel', color: UI.danger, width: cancel.w, height: cancel.h, fontSize: lb.actionFont, onClick: () => this.back() }));
+    const button = this.own(new Button(this, cancel.x, cancelY, { label: 'Cancel', color: UI.danger, width: cancel.w, height: cancel.h, fontSize: lb.actionFont, onClick: () => this.back() }));
+    if (this.arriving) slideIn(this, [button], { dy: 90, duration: 380, delay: 550 });
+    float(this, button, { distance: 4, duration: 1100, delay: 1000 });
   }
 
   // A person (or computer) who is in: the row in their seat's colour, their avatar in its window, their name, and "YOU" on yours.
