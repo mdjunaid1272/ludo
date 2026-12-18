@@ -48,7 +48,7 @@ export class ResultsDialog {
     const write = (x, y, text, size, color, originX = 0.5) =>
       this.add(addText(scene, x, y, text, { fontSize: `${size * k}px`, color }).setOrigin(originX, 0.5));
     const fit = (maxWidth, ...texts) => {
-      const width = texts.reduce((sum, t) => sum + t.width * t.scaleX, 0);
+      const width = texts.reduce((sum, t) => sum + t.width, 0); // a text's width already includes its scale
       const s = Math.min(1, (maxWidth * k) / width);
       if (s < 1) texts.forEach((t) => t.setScale(t.scaleX * s));
     };
@@ -70,7 +70,7 @@ export class ResultsDialog {
         const you = write(0, Y(y + g.name.y), `${YOU}${after}`.trim(), g.name.size, '#ffe23a', 0);
         const space = g.name.size * 0.6; // the font gives a leading space no width
         fit(g.name.maxWidth - space, name, you);
-        you.setX(name.x + name.width * name.scaleX + space * k * name.scaleX);
+        you.setX(name.x + name.width + space * k * name.scaleX);
       }
       write(X(g.place.x), Y(y + g.place.y), ordinal(row.position), g.place.size, '#ffe66a', 0);
     });
