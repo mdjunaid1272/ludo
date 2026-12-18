@@ -14,7 +14,6 @@ import { slideIn } from '../systems/transitions.js';
 import { TokenSet } from '../objects/TokenSet.js';
 import { FinishPopup } from '../ui/FinishPopup.js';
 import { Hud } from '../ui/Hud.js';
-import { ordinal } from '../ui/ranking.js';
 import { ResultsDialog } from '../ui/ResultsDialog.js';
 import { addText } from '../ui/SpriteText.js';
 import { UI } from '../ui/theme.js';
@@ -138,12 +137,11 @@ export class PhaserGameView {
     }
   }
 
-  // Somebody got their last token home and the game goes on. A message in the status line, then the popup with their
+  // Somebody got their last token home and the game goes on. The popup shows their
   // position; the game waits for Continue (on one device) or carries on at once (online, where the popup closes by itself).
   showFinished(player, position) {
     audio.play('win');
     this.showRanks(this.state.rankings);
-    this.say(player, ` finished ${ordinal(position)}!`);
     this.finish?.close();
     return new Promise((resolve) => {
       const popup = new FinishPopup(this.scene, {
@@ -339,11 +337,10 @@ export class PhaserGameView {
   }
 
   // Every position is decided: confetti, then the final results with everybody in finishing order. `player` is the winner (1st).
-  async showWinner(player) {
+  async showWinner(_player) {
     this.finish?.close(); // a "finished" popup that is still up
     this.showRanks(this.state.rankings);
     audio.play('win');
-    this.say(player, ` finished ${ordinal(1)}!`);
     this.effects.confetti();
     await this.animator.delay(1100);
     this.results?.close();
