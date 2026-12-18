@@ -332,8 +332,17 @@ export class PhaserGameView {
     );
   }
 
-  async settle() {
-    await this.tokens.settle(computeTokenSlots(this.state.tokens), true, stackBadges(this.state.tokens));
+  // Puts every token where the state says it is; `animate` false puts them there at once.
+  async settle(animate = true) {
+    await this.tokens.settle(computeTokenSlots(this.state.tokens), animate, stackBadges(this.state.tokens));
+  }
+
+  // Runs every animation of this screen many times faster (true) or normally (false): used to finish what was playing when the page
+  // comes back to the front.
+  rush(on) {
+    const speed = on ? 40 : 1;
+    if (this.scene.tweens) this.scene.tweens.timeScale = speed;
+    if (this.scene.time) this.scene.time.timeScale = speed;
   }
 
   // Every position is decided: confetti, then the final results with everybody in finishing order. `player` is the winner (1st).

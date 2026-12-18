@@ -73,6 +73,7 @@ export class FakeView {
   animateMove(...a) { return this.#animate('animateMove', ...a); }
   animateCaptures(...a) { return this.#animate('animateCaptures', ...a); }
   settle(...a) { return this.#animate('settle', ...a); }
+  rush(...a) { this.#log('rush', ...a); }
 }
 
 // Lets queued promise callbacks run.

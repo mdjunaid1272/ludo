@@ -17,6 +17,7 @@ export class OnlineGame {
   #syncing = false;
   #waiting = false; // we asked the server to do something and its answer has not arrived yet
   #disposed = false;
+  #away = false; // the page is hidden (another tab is in front): events are applied without being shown
   #timer = null; // { player, endsAt }: the countdown the server started for the person whose move it is (our clock)
 
   // `timeoutMs`: the time the person whose move it is has left, when the game starts or is rejoined.
@@ -96,6 +97,35 @@ export class OnlineGame {
     this.view = null;
   }
 
+  // The view, unless the page is hidden: a hidden page cannot play animations (the browser stops them), so everything that happens
+  // meanwhile is only applied to our copy of the game.
+  get #shown() {
+    return this.#away ? null : this.view;
+  }
+
+  // The page went to the background (true) or came back (false). While it is away the others' moves are not played on screen; when
+  // it comes back, whatever was still playing is finished at once and the screen jumps to the game as it is now, so you never watch
+  // the moves you missed. The game is real time: what you see is what is happening.
+  setAway(away) {
+    if (this.#disposed || away === this.#away) return;
+    if (away) {
+      this.#away = true;
+      return;
+    }
+    this.view?.rush?.(true); // an animation that was stopped half way ends now
+    this.#chain = this.#chain.then(async () => {
+      if (this.#disposed) return;
+      this.#away = false;
+      const view = this.view;
+      if (!view) return;
+      if (!this.#syncing) {
+        await view.settle(false);
+        this.#present();
+      }
+      view.rush?.(false);
+    });
+  }
+
   // The server gave player ms to act, counted from since (when the message arrived): show the countdown. ms missing
   // means nobody is being waited for (a computer, a move played by itself), so there is no countdown.
   #startTimer(player, ms, since) {
@@ -119,7 +149,8 @@ export class OnlineGame {
 
   // Shows the screen for the current state: whose turn it is, and what the person can do.
   #present() {
-    const { state, view } = this;
+    const { state } = this;
+    const view = this.#shown;
     if (!view || this.#disposed) return;
     this.#showTimer();
     view.showRanks?.(state.rankings);
@@ -188,7 +219,8 @@ export class OnlineGame {
   }
 
   async #onRolled(m) {
-    const { state, view } = this;
+    const { state } = this;
+    const view = this.#shown;
     if (state.phase !== PHASE.ROLL || state.currentPlayer !== m.player) return this.#desync();
     state.rollDice(rngFor(m.value));
     if (state.phase !== m.phase || state.roll !== m.value) return this.#desync();
@@ -212,7 +244,8 @@ export class OnlineGame {
   }
 
   async #onMoved(m) {
-    const { state, view } = this;
+    const { state } = this;
+    const view = this.#shown;
     if (state.phase !== PHASE.MOVE || state.currentPlayer !== m.player) return this.#desync();
     const result = state.moveToken(m.index);
     if (result.from !== m.from || result.to !== m.to || result.captured.length !== m.captured.length) return this.#desync();
@@ -240,7 +273,8 @@ export class OnlineGame {
 
   // A player left the running game: take them out of our copy exactly as the server did, and check we agree on the result.
   async #onLeft(m) {
-    const { state, view } = this;
+    const { state } = this;
+    const view = this.#shown;
     if (!state.removePlayer(m.player)) return this.#desync();
     const over = state.phase === PHASE.GAME_OVER;
     if (over !== m.over || (over && JSON.stringify(m.rankings) !== JSON.stringify(state.rankings))) return this.#desync();
@@ -255,7 +289,8 @@ export class OnlineGame {
   }
 
   #onTurn(m) {
-    const { state, view } = this;
+    const { state } = this;
+    const view = this.#shown;
     if (state.phase !== PHASE.END) return this.#desync();
     const extra = state.endTurn();
     if (extra !== m.extra || state.currentPlayer !== m.player) return this.#desync();
@@ -283,7 +318,7 @@ export class OnlineGame {
     this.#syncing = false;
     this.#waiting = false;
     this.#startTimer(this.state.currentPlayer, this.state.phase === PHASE.GAME_OVER ? null : m.timeoutMs, m.receivedAt);
-    if (this.view) {
+    if (this.#shown) {
       await this.view.settle(false);
       this.#present();
     }

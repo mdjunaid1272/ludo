@@ -218,6 +218,12 @@ export class GameScene extends Phaser.Scene {
     game.attach(view);
     this.input.keyboard?.on('keydown-SPACE', () => game.requestRoll());
 
+    // A tab that is not in front cannot play animations, and would replay every move it missed when it comes back: while the page is
+    // hidden the game only follows along, and on return the screen jumps to the game as it is.
+    const onVisibility = () => game.setAway(document.hidden);
+    document.addEventListener('visibilitychange', onVisibility);
+    if (document.hidden) game.setAway(true);
+
     // Keep the screen in step with the room: who is a computer now, who dropped, a rematch, the connection.
     let seats = new Map((session.room?.seats ?? []).map((s) => [s.color, s]));
     const offs = [
@@ -245,7 +251,9 @@ export class GameScene extends Phaser.Scene {
     ];
     this.events.once('shutdown', () => {
       offs.forEach((off) => off());
+      document.removeEventListener('visibilitychange', onVisibility);
       game.detach();
+      game.setAway(false); // (after detaching: there is no screen left to jump)
     });
 
     if (import.meta.env.DEV) window.__ludo = { scene: this, state: this.state, controller: game, view, session };

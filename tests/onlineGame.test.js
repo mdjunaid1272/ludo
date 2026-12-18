@@ -544,3 +544,47 @@ describe('the turn countdown', () => {
     expect(timerCalls(view)).toHaveLength(0);
   });
 });
+
+describe('a page that is in the background', () => {
+  it('follows the game without showing the moves, and jumps to the game as it is when it comes back', async () => {
+    const { game, server, view } = setup({ myColor: 'green' });
+    game.setAway(true);
+    await feed(game, server.roll(6), server.move(0), server.turn());
+    expect(view.count('animateRoll')).toBe(0);
+    expect(view.count('animateMove')).toBe(0);
+    expect(game.state.snapshot()).toEqual(server.state.snapshot()); // our copy kept up
+
+    game.setAway(false);
+    await idle(10);
+    expect(view.calls.some(([name, flag]) => name === 'settle' && flag === false)).toBe(true); // the tokens jump to their places
+    expect(view.calls.filter(([name]) => name === 'rush').map(([, on]) => on)).toEqual([true, false]);
+    expect(game.busy).toBe(false);
+  });
+
+  it('finishes what was playing when it left and does not replay the moves it missed', async () => {
+    const { game, server, view } = setup({ myColor: 'green', manual: true });
+    game.handle(server.roll(6));
+    await idle(5);
+    expect(view.count('animateRoll')).toBe(1); // still playing
+    game.setAway(true);
+    game.handle(server.move(0));
+    game.handle(server.turn());
+    game.setAway(false);
+    for (let i = 0; i < 30; i++) {
+      view.flush();
+      await tick();
+    }
+    expect(view.count('animateMove')).toBe(0);
+    expect(game.busy).toBe(false);
+    expect(game.state.snapshot()).toEqual(server.state.snapshot());
+  });
+
+  it('shows the moves as usual while the page is in front', async () => {
+    const { game, server, view } = setup({ myColor: 'green' });
+    game.setAway(true);
+    game.setAway(false);
+    await idle(5);
+    await feed(game, server.roll(6), server.move(0));
+    expect(view.count('animateMove')).toBe(1);
+  });
+});
