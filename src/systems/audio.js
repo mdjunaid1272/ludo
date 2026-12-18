@@ -1,10 +1,12 @@
 import diceRollingUrl from '../../sound/dice-rolling.mp3';
+import playerMoveUrl from '../../sound/player-move.wav';
 
 // Sound effects and background music, made in the browser with Web Audio. Most effects are made of a few notes; the ones in SAMPLES are
 // recordings (the sound folder) and are used instead once they have loaded (until then, or where they cannot load, the notes play).
 // Browsers only let a page make noise after the person has touched it, so nothing is created until unlock() is called from a tap or key
 // press. Where Web Audio is missing (tests, very old browsers) every call does nothing.
-export const SAMPLES = Object.freeze({ roll: diceRollingUrl });
+// A recording plays once however many `times` are asked for: the move sound is longer than one hop of a piece, so it is played once per move.
+export const SAMPLES = Object.freeze({ roll: diceRollingUrl, move: playerMoveUrl });
 const SAMPLE_VOLUME = 0.9;
 
 // Each effect is a list of notes: [frequency in Hz, start in seconds, length in seconds, loudness, wave shape].
@@ -124,11 +126,11 @@ export function createAudio(getContextClass = () => globalThis.AudioContext ?? g
     play(name, { times = 1, gap = 0.14 } = {}) {
       if (!sound || !context || context.state !== 'running') return;
       const start = context.currentTime;
+      if (buffers[name]) {
+        playSample(buffers[name], start);
+        return;
+      }
       for (let i = 0; i < times; i++) {
-        if (buffers[name]) {
-          playSample(buffers[name], start + i * gap);
-          continue;
-        }
         for (const [frequency, at, length, volume, wave] of EFFECTS[name]) note(frequency, start + i * gap + at, length, volume, wave);
       }
     },
