@@ -2,6 +2,7 @@ import diceRollingUrl from '../../sound/dice-rolling.mp3';
 import playerMoveUrl from '../../sound/player-move.wav';
 import captureUrl from '../../sound/capture.wav';
 import buttonTapUrl from '../../sound/button-tap.wav';
+import bgMusicUrl from '../../sound/bg-music.wav';
 
 // Sound effects and background music, made in the browser with Web Audio. Most effects are made of a few notes; the ones in SAMPLES are
 // recordings (the sound folder) and are used instead once they have loaded (until then, or where they cannot load, the notes play).
@@ -9,8 +10,11 @@ import buttonTapUrl from '../../sound/button-tap.wav';
 // press. Where Web Audio is missing (tests, very old browsers) every call does nothing.
 // A recording is played `times` times like the notes are (the move sound once for every cell a piece steps). When it repeats, each play is
 // cut short and faded out when the next begins, because the recording is longer than one hop.
-export const SAMPLES = Object.freeze({ roll: diceRollingUrl, move: playerMoveUrl, capture: captureUrl, click: buttonTapUrl });
+export const SAMPLES = Object.freeze({ roll: diceRollingUrl, move: playerMoveUrl, capture: captureUrl, click: buttonTapUrl, music: bgMusicUrl });
+// `music` is not an effect but the background tune: it loops while Music is on, and replaces the little tune made of notes once it has
+// loaded (that one plays meanwhile, and where the recording cannot load).
 const SAMPLE_VOLUME = 0.9;
+const BG_VOLUME = 0.4;
 const FADE = 0.03; // seconds
 
 // Each effect is a list of notes: [frequency in Hz, start in seconds, length in seconds, loudness, wave shape].
@@ -37,6 +41,7 @@ export function createAudio(getContextClass = () => globalThis.AudioContext ?? g
   let timer = null;
   let beat = 0;
   let nextAt = 0;
+  let bgSource = null; // the recording of the tune, while it plays
 
   function note(frequency, at, length, volume, wave) {
     const oscillator = context.createOscillator();
@@ -62,6 +67,7 @@ export function createAudio(getContextClass = () => globalThis.AudioContext ?? g
         .then((data) => new Promise((resolve, reject) => context.decodeAudioData(data, resolve, reject)))
         .then((buffer) => {
           buffers[name] = buffer;
+          if (name === 'music') updateMusic(); // from the tune of notes to the recording
         })
         .catch(() => {}); // the notes are played instead
     }
@@ -96,14 +102,43 @@ export function createAudio(getContextClass = () => globalThis.AudioContext ?? g
     }
   }
 
+  function startRecording() {
+    if (bgSource) return;
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffers.music;
+    source.loop = true;
+    gain.gain.setValueAtTime(BG_VOLUME, context.currentTime);
+    source.connect(gain);
+    gain.connect(context.destination);
+    source.start();
+    bgSource = source;
+  }
+
+  function stopNotes() {
+    if (!timer) return;
+    clearInterval(timer);
+    timer = null;
+    beat = 0;
+  }
+
   function updateMusic() {
-    if (music && context && !timer) {
+    if (music && context && buffers.music) {
+      stopNotes();
+      startRecording();
+    } else if (music && context && !timer) {
       timer = setInterval(schedule, 200);
       schedule();
-    } else if (!music && timer) {
-      clearInterval(timer);
-      timer = null;
-      beat = 0;
+    } else if (!music) {
+      stopNotes();
+      if (bgSource) {
+        try {
+          bgSource.stop();
+        } catch {
+          // already stopped
+        }
+        bgSource = null;
+      }
     }
   }
 

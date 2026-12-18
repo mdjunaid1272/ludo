@@ -97,6 +97,49 @@ describe('audio', () => {
     }
   });
 
+  it('loops the recorded tune in place of the notes once it has loaded, and stops it when Music goes off', async () => {
+    vi.useFakeTimers();
+    const made = { loops: 0, stops: 0, notes: 0 };
+    class Context {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      createOscillator() {
+        return { frequency: {}, connect: () => {}, start: () => (made.notes += 1), stop: () => {} };
+      }
+      createGain() {
+        return { gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {}, linearRampToValueAtTime: () => {} }, connect: () => {} };
+      }
+      createBufferSource() {
+        const source = { connect: () => {}, start: () => { if (source.loop) made.loops += 1; }, stop: () => (made.stops += 1) };
+        return source;
+      }
+      decodeAudioData(data, ok) {
+        ok({ decoded: true });
+      }
+      resume() {}
+      suspend() {}
+    }
+    vi.stubGlobal('fetch', vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(8) })));
+    try {
+      const audio = createAudio(() => Context, { music: 'bg.wav' });
+      audio.configure({ sound: false, music: true });
+      audio.unlock();
+      expect(vi.getTimerCount()).toBe(1); // the notes, until the recording has loaded
+      await vi.advanceTimersByTimeAsync(10);
+      expect(vi.getTimerCount()).toBe(0);
+      expect(made.loops).toBe(1);
+      audio.configure({ sound: false, music: true }); // again: it does not start a second one
+      expect(made.loops).toBe(1);
+      audio.configure({ sound: false, music: false });
+      expect(made.stops).toBe(1);
+      audio.configure({ sound: false, music: true });
+      expect(made.loops).toBe(2);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('does nothing on a device without audio', () => {
     const audio = createAudio(() => undefined);
     expect(() => {
