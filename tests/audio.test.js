@@ -51,6 +51,50 @@ describe('audio', () => {
     expect(vi.getTimerCount()).toBe(0);
   });
 
+  it('plays a recording instead of the notes once it has loaded', async () => {
+    const made = { notes: 0, samples: 0 };
+    class Context {
+      state = 'running';
+      currentTime = 0;
+      destination = {};
+      createOscillator() {
+        return { frequency: {}, connect: () => {}, start: () => (made.notes += 1), stop: () => {} };
+      }
+      createGain() {
+        return { gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, connect: () => {} };
+      }
+      createBufferSource() {
+        return { connect: () => {}, start: () => (made.samples += 1) };
+      }
+      decodeAudioData(data, ok) {
+        ok({ decoded: true });
+      }
+      resume() {}
+      suspend() {}
+    }
+    const fetchSpy = vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(8) }));
+    vi.stubGlobal('fetch', fetchSpy);
+    try {
+      const audio = createAudio(() => Context, { roll: 'roll.mp3' });
+      audio.configure({ sound: true, music: false });
+      audio.unlock();
+      audio.play('roll'); // not loaded yet: the notes
+      expect(made.notes).toBe(EFFECTS.roll.length);
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      expect(fetchSpy).toHaveBeenCalledWith('roll.mp3');
+      audio.play('roll');
+      expect(made.samples).toBe(1);
+      expect(made.notes).toBe(EFFECTS.roll.length);
+      audio.play('click'); // an effect without a recording keeps its notes
+      expect(made.notes).toBe(EFFECTS.roll.length + EFFECTS.click.length);
+      audio.configure({ sound: false, music: false });
+      audio.play('roll');
+      expect(made.samples).toBe(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('does nothing on a device without audio', () => {
     const audio = createAudio(() => undefined);
     expect(() => {

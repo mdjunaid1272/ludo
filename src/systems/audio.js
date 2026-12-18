@@ -1,6 +1,11 @@
-// Sound effects and background music, made in the browser with Web Audio (there are no audio files). Browsers only let a page
-// make noise after the person has touched it, so nothing is created until unlock() is called from a tap or key press.
-// Where Web Audio is missing (tests, very old browsers) every call does nothing.
+import diceRollingUrl from '../../sound/dice-rolling.mp3';
+
+// Sound effects and background music, made in the browser with Web Audio. Most effects are made of a few notes; the ones in SAMPLES are
+// recordings (the sound folder) and are used instead once they have loaded (until then, or where they cannot load, the notes play).
+// Browsers only let a page make noise after the person has touched it, so nothing is created until unlock() is called from a tap or key
+// press. Where Web Audio is missing (tests, very old browsers) every call does nothing.
+export const SAMPLES = Object.freeze({ roll: diceRollingUrl });
+const SAMPLE_VOLUME = 0.9;
 
 // Each effect is a list of notes: [frequency in Hz, start in seconds, length in seconds, loudness, wave shape].
 const rattle = Array.from({ length: 6 }, (_, i) => [180 + ((i * 137) % 260), i * 0.055, 0.04, 0.16, 'square']);
@@ -18,8 +23,9 @@ const BASS = [131, 175, 147, 131];
 const BEAT = 0.32; // seconds
 const MUSIC_VOLUME = 0.06;
 
-export function createAudio(getContextClass = () => globalThis.AudioContext ?? globalThis.webkitAudioContext) {
+export function createAudio(getContextClass = () => globalThis.AudioContext ?? globalThis.webkitAudioContext, samples = SAMPLES) {
   let context = null;
+  const buffers = {}; // the recordings that have loaded: name -> decoded audio
   let sound = true;
   let music = true;
   let timer = null;
@@ -37,6 +43,32 @@ export function createAudio(getContextClass = () => globalThis.AudioContext ?? g
     gain.connect(context.destination);
     oscillator.start(at);
     oscillator.stop(at + length);
+  }
+
+  // Fetches and decodes the recordings, once, after the audio output exists.
+  let loading = false;
+  function loadSamples() {
+    if (loading || typeof fetch !== 'function') return;
+    loading = true;
+    for (const [name, url] of Object.entries(samples)) {
+      fetch(url)
+        .then((response) => response.arrayBuffer())
+        .then((data) => new Promise((resolve, reject) => context.decodeAudioData(data, resolve, reject)))
+        .then((buffer) => {
+          buffers[name] = buffer;
+        })
+        .catch(() => {}); // the notes are played instead
+    }
+  }
+
+  function playSample(buffer, at) {
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    gain.gain.setValueAtTime(SAMPLE_VOLUME, at);
+    source.connect(gain);
+    gain.connect(context.destination);
+    source.start(at);
   }
 
   // Queues the beats of the next half second; called often, so the tune has no gaps.
@@ -73,6 +105,7 @@ export function createAudio(getContextClass = () => globalThis.AudioContext ?? g
           context = new ContextClass();
         }
         if (context.state === 'suspended') context.resume()?.catch(() => {});
+        loadSamples();
         updateMusic();
       } catch {
         context = null; // no audio on this device: the game carries on silently
@@ -92,6 +125,10 @@ export function createAudio(getContextClass = () => globalThis.AudioContext ?? g
       if (!sound || !context || context.state !== 'running') return;
       const start = context.currentTime;
       for (let i = 0; i < times; i++) {
+        if (buffers[name]) {
+          playSample(buffers[name], start + i * gap);
+          continue;
+        }
         for (const [frequency, at, length, volume, wave] of EFFECTS[name]) note(frequency, start + i * gap + at, length, volume, wave);
       }
     },
