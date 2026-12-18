@@ -18,6 +18,8 @@ import { COOLDOWN_MS, cooldownGroup, reactionById } from '../online/reactions.js
 import { onlineSession } from '../online/session.js';
 import { Animator } from '../systems/Animator.js';
 import { fadeIn, goTo } from '../systems/transitions.js';
+import { layout } from '../config/layout.js';
+import { Button } from '../objects/Button.js';
 import { addBackground } from '../ui/background.js';
 import { LeaveDialog } from '../ui/LeaveDialog.js';
 import { Modal } from '../ui/Modal.js';
@@ -137,6 +139,31 @@ export class GameScene extends Phaser.Scene {
 
     // Development only: lets browser tests inspect and set up the game. Removed from production builds.
     if (import.meta.env.DEV) window.__ludo = { scene: this, state: this.state, controller: this.controller, view };
+    this.addTestButtons(view);
+  }
+
+  // --- testing ------------------------------------------------------------------------------------
+
+  // Win and Lose buttons that jump to the final results, for trying out that screen. They are only there in a development build or when
+  // the address has ?test in it, so people who play the game never see them. Online they only change this screen: the server still
+  // runs the real game.
+  addTestButtons(view) {
+    const wanted = import.meta.env.DEV || (typeof window !== 'undefined' && new URLSearchParams(window.location?.search).has('test'));
+    if (!wanted) return;
+    const finish = (win) => {
+      const { state } = this;
+      if (state.phase === PHASE.GAME_OVER && state.rankings.length >= state.players.length) return;
+      const me = view.you ?? state.players.find((p) => !view.computers.has(p)) ?? state.players[0];
+      const others = state.players.filter((p) => p !== me);
+      state.rankings = win ? [me, ...others] : [...others, me];
+      state.phase = PHASE.GAME_OVER;
+      if (this.sceneData.mode !== 'online') this.controller.dispose?.(); // the computers stop playing
+      view.showWinner(state.rankings[0]);
+    };
+    const size = { width: 150, height: 64, fontSize: 26 };
+    const y = layout.height - 70;
+    new Button(this, layout.width / 2 - 85, y, { label: 'Win', color: UI.ok, ...size, onClick: () => finish(true) }).setDepth(50);
+    new Button(this, layout.width / 2 + 85, y, { label: 'Lose', color: UI.danger, ...size, onClick: () => finish(false) }).setDepth(50);
   }
 
   // { seat: name }: this person's own name for the first seat, a different made-up username for each computer.
@@ -222,6 +249,7 @@ export class GameScene extends Phaser.Scene {
     });
 
     if (import.meta.env.DEV) window.__ludo = { scene: this, state: this.state, controller: game, view, session };
+    this.addTestButtons(view);
   }
 
   // Each seat's name, as the server knows it. A name belongs to a seat (a player id), never to a colour, so every screen
