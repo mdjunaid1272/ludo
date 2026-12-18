@@ -61,10 +61,10 @@ describe('audio', () => {
         return { frequency: {}, connect: () => {}, start: () => (made.notes += 1), stop: () => {} };
       }
       createGain() {
-        return { gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {} }, connect: () => {} };
+        return { gain: { setValueAtTime: () => {}, exponentialRampToValueAtTime: () => {}, linearRampToValueAtTime: () => {} }, connect: () => {} };
       }
       createBufferSource() {
-        return { connect: () => {}, start: () => (made.samples += 1) };
+        return { connect: () => {}, start: () => (made.samples += 1), stop: () => {} };
       }
       decodeAudioData(data, ok) {
         ok({ decoded: true });
@@ -85,13 +85,13 @@ describe('audio', () => {
       audio.play('roll');
       expect(made.samples).toBe(1);
       expect(made.notes).toBe(EFFECTS.roll.length);
-      audio.play('roll', { times: 3 }); // a recording plays once, however many times are asked for
-      expect(made.samples).toBe(2);
+      audio.play('roll', { times: 3 }); // a recording is repeated like the notes are
+      expect(made.samples).toBe(4);
       audio.play('click'); // an effect without a recording keeps its notes
       expect(made.notes).toBe(EFFECTS.roll.length + EFFECTS.click.length);
       audio.configure({ sound: false, music: false });
       audio.play('roll');
-      expect(made.samples).toBe(2);
+      expect(made.samples).toBe(4);
     } finally {
       vi.unstubAllGlobals();
     }

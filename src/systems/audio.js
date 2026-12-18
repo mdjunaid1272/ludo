@@ -5,9 +5,11 @@ import playerMoveUrl from '../../sound/player-move.wav';
 // recordings (the sound folder) and are used instead once they have loaded (until then, or where they cannot load, the notes play).
 // Browsers only let a page make noise after the person has touched it, so nothing is created until unlock() is called from a tap or key
 // press. Where Web Audio is missing (tests, very old browsers) every call does nothing.
-// A recording plays once however many `times` are asked for: the move sound is longer than one hop of a piece, so it is played once per move.
+// A recording is played `times` times like the notes are (the move sound once for every cell a piece steps). When it repeats, each play is
+// cut short and faded out when the next begins, because the recording is longer than one hop.
 export const SAMPLES = Object.freeze({ roll: diceRollingUrl, move: playerMoveUrl });
 const SAMPLE_VOLUME = 0.9;
+const FADE = 0.03; // seconds
 
 // Each effect is a list of notes: [frequency in Hz, start in seconds, length in seconds, loudness, wave shape].
 const rattle = Array.from({ length: 6 }, (_, i) => [180 + ((i * 137) % 260), i * 0.055, 0.04, 0.16, 'square']);
@@ -63,14 +65,20 @@ export function createAudio(getContextClass = () => globalThis.AudioContext ?? g
     }
   }
 
-  function playSample(buffer, at) {
+  // `until` (optional): the time it is faded out and stopped.
+  function playSample(buffer, at, until = null) {
     const source = context.createBufferSource();
     const gain = context.createGain();
     source.buffer = buffer;
     gain.gain.setValueAtTime(SAMPLE_VOLUME, at);
+    if (until !== null) {
+      gain.gain.setValueAtTime(SAMPLE_VOLUME, until - FADE);
+      gain.gain.linearRampToValueAtTime(0, until);
+    }
     source.connect(gain);
     gain.connect(context.destination);
     source.start(at);
+    if (until !== null) source.stop?.(until);
   }
 
   // Queues the beats of the next half second; called often, so the tune has no gaps.
@@ -126,11 +134,12 @@ export function createAudio(getContextClass = () => globalThis.AudioContext ?? g
     play(name, { times = 1, gap = 0.14 } = {}) {
       if (!sound || !context || context.state !== 'running') return;
       const start = context.currentTime;
-      if (buffers[name]) {
-        playSample(buffers[name], start);
-        return;
-      }
       for (let i = 0; i < times; i++) {
+        if (buffers[name]) {
+          const at = start + i * gap;
+          playSample(buffers[name], at, i < times - 1 ? at + gap + FADE : null); // the last one rings out
+          continue;
+        }
         for (const [frequency, at, length, volume, wave] of EFFECTS[name]) note(frequency, start + i * gap + at, length, volume, wave);
       }
     },
