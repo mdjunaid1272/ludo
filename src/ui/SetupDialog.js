@@ -6,6 +6,7 @@ import { POPUPS, POPUP_MADE_WIDTH } from '../config/setupPopup.js';
 import { PLAYER_COUNTS, isValidColorSet, playersFor } from '../game/settings.js';
 import { PLAY_ONLINE_SIZE } from '../online/protocol.js';
 import { Button } from '../objects/Button.js';
+import { audio } from '../systems/audio.js';
 import { addText } from './SpriteText.js';
 import { growIn, popupIn, popupOut, slideIn } from '../systems/transitions.js';
 import { UI } from './theme.js';
@@ -130,6 +131,7 @@ export class SetupDialog {
       area.on('pointerover', () => glow.setFillStyle(0xffffff, 0.12));
       area.on('pointerout', () => glow.setFillStyle(0xffffff, 0));
       area.on('pointerdown', () => {
+        audio.play('click'); // these buttons are part of the picture, so they make the tap sound themselves
         glow.setFillStyle(0xffffff, 0.35);
         this.chooseCount(n);
       });
