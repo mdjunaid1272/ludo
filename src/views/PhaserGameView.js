@@ -353,6 +353,7 @@ export class PhaserGameView {
     this.effects.confetti();
     await this.animator.delay(1100);
     this.results?.close();
+    audio.play('results');
     this.results = new ResultsDialog(this.scene, {
       rows: this.state.rankings.map((seat, i) => ({
         name: `${this.nameOf(seat)}${this.tag(seat)}${this.state.left.includes(seat) ? ' (left)' : ''}`,

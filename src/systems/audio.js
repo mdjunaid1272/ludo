@@ -3,6 +3,7 @@ import playerMoveUrl from '../../sound/player-move.wav';
 import captureUrl from '../../sound/capture.wav';
 import buttonTapUrl from '../../sound/button-tap.wav';
 import bgMusicUrl from '../../sound/bg-music.wav';
+import finalResultUrl from '../../sound/final-result-popup.wav';
 
 // Sound effects and background music, made in the browser with Web Audio. Most effects are made of a few notes; the ones in SAMPLES are
 // recordings (the sound folder) and are used instead once they have loaded (until then, or where they cannot load, the notes play).
@@ -10,7 +11,7 @@ import bgMusicUrl from '../../sound/bg-music.wav';
 // press. Where Web Audio is missing (tests, very old browsers) every call does nothing.
 // A recording is played `times` times like the notes are (the move sound once for every cell a piece steps). When it repeats, each play is
 // cut short and faded out when the next begins, because the recording is longer than one hop.
-export const SAMPLES = Object.freeze({ roll: diceRollingUrl, move: playerMoveUrl, capture: captureUrl, click: buttonTapUrl, music: bgMusicUrl });
+export const SAMPLES = Object.freeze({ roll: diceRollingUrl, move: playerMoveUrl, capture: captureUrl, click: buttonTapUrl, results: finalResultUrl, music: bgMusicUrl });
 // `music` is not an effect but the background tune: it loops while Music is on, and replaces the little tune made of notes once it has
 // loaded (that one plays meanwhile, and where the recording cannot load).
 const SAMPLE_VOLUME = 0.9;
@@ -24,6 +25,7 @@ export const EFFECTS = Object.freeze({
   roll: rattle,
   move: [[520, 0, 0.07, 0.2, 'triangle']],
   capture: [[440, 0, 0.12, 0.22, 'sawtooth'], [220, 0.1, 0.22, 0.22, 'sawtooth']],
+  results: [[392, 0, 0.12, 0.2, 'triangle'], [523, 0.12, 0.12, 0.2, 'triangle'], [659, 0.24, 0.3, 0.2, 'triangle']],
   win: [[523, 0, 0.14, 0.22, 'triangle'], [659, 0.13, 0.14, 0.22, 'triangle'], [784, 0.26, 0.14, 0.22, 'triangle'], [1047, 0.39, 0.4, 0.22, 'triangle']],
 });
 
