@@ -55,7 +55,7 @@ export class Room {
 
   // `matchmaking` rooms are public "Play online" rooms: nobody manages them. They start by themselves when full,
   // or after config.matchWaitMs with computers in the empty seats.
-  constructor({ code, seats, rules, difficulty = 'normal', clock = realClock, rng = Math.random, config = {}, makeToken = newToken, makeId = newPlayerId, thinkRng = Math.random, matchmaking = false }) {
+  constructor({ code, seats, rules, difficulty = 'hard', clock = realClock, rng = Math.random, config = {}, makeToken = newToken, makeId = newPlayerId, thinkRng = Math.random, matchmaking = false }) {
     this.code = code;
     this.maxSeats = seats;
     this.rules = { ...resolveRules(rules) };

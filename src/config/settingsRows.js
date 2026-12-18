@@ -1,5 +1,3 @@
-import { LEVELS } from '../game/ai.js';
-
 const onOff = (v) => (v ? 'ON' : 'OFF');
 
 // What the Settings screen shows. Each row edits one value of the settings object.
@@ -17,13 +15,4 @@ export const SETTING_ROWS = [
     read: (s) => s[id],
     write: (s, v) => ({ ...s, [id]: v }),
   })),
-  {
-    id: 'difficulty',
-    label: 'Difficulty',
-    desc: 'How well computer players play',
-    options: LEVELS,
-    format: (v) => v[0].toUpperCase() + v.slice(1),
-    read: (s) => s.difficulty,
-    write: (s, v) => ({ ...s, difficulty: v }),
-  },
 ];

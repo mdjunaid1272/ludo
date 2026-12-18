@@ -7,7 +7,7 @@ import { LEAVE_BOARD, LEAVE_BOARD_MADE_WIDTH } from '../src/config/leaveBoard.js
 import { CHAT_BOARD, CHAT_BOARD_MADE_WIDTH } from '../src/config/chatBoard.js';
 import { PROFILE_BOARD, PROFILE_BOARD_MADE_WIDTH, PROFILE_ERASE, PROFILE_HOLE } from '../src/config/profileBoard.js';
 import { LOBBY_MADE_WIDTH, LOBBY_PILL, LOBBY_PLAYER_ROW, LOBBY_ROW_COLOURS, LOBBY_SEARCH_ROW, LOBBY_SOURCE, lobbyRowFile } from '../src/config/lobbyBoard.js';
-import { MISSING_DIE_PIP, SETTINGS_BOARD, SETTINGS_BOARD_MADE_WIDTH } from '../src/config/settingsBoard.js';
+import { DIFFICULTY_ROW, MISSING_DIE_PIP, SETTINGS_BOARD, SETTINGS_BOARD_MADE_WIDTH } from '../src/config/settingsBoard.js';
 import {
   RESULTS_BUTTON_CROPS, RESULTS_COUNTS, RESULTS_FRAME_CROP, RESULTS_FRAME_SOURCE, RESULTS_MADE_WIDTH, RESULTS_MOCKUP_SOURCE, RESULTS_ROW_CROPS,
   resultsFrameExtra, resultsFrameFile, resultsRowFile,
@@ -289,6 +289,7 @@ function buildSettingsBoard() {
   const { source, name, crop: { x, y, w, h } } = SETTINGS_BOARD;
   const src = read(source);
   paintMissingDiePip(src);
+  for (const box of DIFFICULTY_ROW) (box.down ? paintDown : paintOut)(src, box);
   const crop = Buffer.alloc(w * h * 4);
   for (let row = 0; row < h; row++) src.pixels.copy(crop, row * w * 4, ((y + row) * src.width + x) * 4, ((y + row) * src.width + x + w) * 4);
   write(name, downscale({ width: w, height: h, pixels: crop }, SETTINGS_BOARD_MADE_WIDTH / w));
@@ -469,6 +470,18 @@ function paintOut({ width, pixels }, { x0, y0, x1, y1 }) {
       const t = (x - x0 + 1) / (x1 - x0 + 2);
       for (let c = 0; c < 3; c++) {
         pixels[(y * width + x) * 4 + c] = Math.round(pixels[(y * width + x0 - 1) * 4 + c] * (1 - t) + pixels[(y * width + x1 + 1) * 4 + c] * t);
+      }
+    }
+  }
+}
+
+// Paints a box over with the colours just above and below it: each column runs from the colour over the box to the one under it.
+function paintDown({ width, pixels }, { x0, y0, x1, y1 }) {
+  for (let x = x0; x <= x1; x++) {
+    for (let y = y0; y <= y1; y++) {
+      const t = (y - y0 + 1) / (y1 - y0 + 2);
+      for (let c = 0; c < 3; c++) {
+        pixels[(y * width + x) * 4 + c] = Math.round(pixels[((y0 - 1) * width + x) * 4 + c] * (1 - t) + pixels[((y1 + 1) * width + x) * 4 + c] * t);
       }
     }
   }

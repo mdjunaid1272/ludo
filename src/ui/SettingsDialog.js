@@ -21,9 +21,8 @@ const LOOK = {
   choice: { fill: 0x0a64f0, edge: 0x10d9fd, shine: 0x4aa3ff },
 };
 
-// The Settings popup on the splash page: the picture (img/UI boards) with the title and the three rows in it, and our own controls drawn
-// over its three buttons. Sound and Music switch on a tap; Difficulty has an arrow on each side, and a tap on the left half goes back a
-// level, on the right half on. Every change is saved at once. Back and the Escape key close it; `onClose()` is called when it is closed.
+// The Settings popup on the splash page: the picture (img/UI boards) with the title and the two rows in it, and our own controls drawn
+// over its two buttons. Sound and Music switch on a tap. Every change is saved at once. Back and the Escape key close it; `onClose()` is called when it is closed.
 export class SettingsDialog {
   constructor(scene, { onClose } = {}) {
     this.scene = scene;

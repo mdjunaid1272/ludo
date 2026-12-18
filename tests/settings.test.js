@@ -10,7 +10,7 @@ import { GameState } from '../src/game/GameState.js';
 describe('normalizeSettings', () => {
   it('returns defaults for nothing or junk', () => {
     for (const raw of [null, undefined, 42, 'x', [], {}, { players: 9, rules: 'no' }]) {
-      expect(normalizeSettings(raw)).toEqual({ players: 4, localColors: ['red', 'green', 'yellow', 'blue'], difficulty: 'normal', vsPlayers: 2, humanColor: 'red', sound: true, music: true, rules: { ...DEFAULT_RULES } });
+      expect(normalizeSettings(raw)).toEqual({ players: 4, localColors: ['red', 'green', 'yellow', 'blue'], difficulty: 'hard', vsPlayers: 2, humanColor: 'red', sound: true, music: true, rules: { ...DEFAULT_RULES } });
     }
   });
 
@@ -27,9 +27,8 @@ describe('normalizeSettings', () => {
 });
 
 describe('computer skill setting', () => {
-  it('accepts every level and falls back to normal for anything else', () => {
-    for (const level of ['easy', 'normal', 'hard']) expect(normalizeSettings({ difficulty: level }).difficulty).toBe(level);
-    for (const bad of ['expert', 3, null, undefined, {}]) expect(normalizeSettings({ difficulty: bad }).difficulty).toBe('normal');
+  it('is always hard, whatever an older save says', () => {
+    for (const level of ['easy', 'normal', 'hard', 'expert', 3, null, undefined, {}]) expect(normalizeSettings({ difficulty: level }).difficulty).toBe('hard');
   });
 });
 
@@ -42,7 +41,7 @@ describe('playersFor and summaries', () => {
   });
 
   it('describes default and custom rules', () => {
-    expect(summarizeSettings(DEFAULT_SETTINGS)).toBe('4 players - classic rules - computer: normal');
+    expect(summarizeSettings(DEFAULT_SETTINGS)).toBe('4 players - classic rules - computer: hard');
     expect(summarizeSettings({ players: 2, difficulty: 'hard', rules: { ...DEFAULT_RULES, blockades: true } })).toBe('2 players - custom rules - computer: hard');
     expect(isDefaultRules(DEFAULT_RULES)).toBe(true);
   });
@@ -59,8 +58,8 @@ describe('playersFor and summaries', () => {
 describe('settings rows', () => {
   const base = () => normalizeSettings(null);
 
-  it('shows only sound, music and difficulty', () => {
-    expect(SETTING_ROWS.map((r) => r.id)).toEqual(['sound', 'music', 'difficulty']);
+  it('shows only sound and music', () => {
+    expect(SETTING_ROWS.map((r) => r.id)).toEqual(['sound', 'music']);
   });
 
   it('reads the current value and writes without mutating', () => {

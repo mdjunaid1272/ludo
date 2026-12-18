@@ -1,9 +1,9 @@
-﻿import { LEVELS } from './ai.js';
-import { PLAYER_IDS } from './path.js';
+﻿import { PLAYER_IDS } from './path.js';
 import { DEFAULT_RULES, resolveRules } from './rules.js';
 
 export const PLAYER_COUNTS = [2, 3, 4];
-export const DEFAULT_DIFFICULTY = 'normal';
+// The computer always plays at its best: there is no choice of level any more (game/ai.js still knows the others).
+export const DEFAULT_DIFFICULTY = 'hard';
 
 // The default colours for a local game with a given player count (two players sit opposite each other).
 const PLAYER_SETS = {
@@ -63,7 +63,7 @@ export function normalizeSettings(raw) {
   let localColors;
   if (isValidColorSet(raw?.localColors)) localColors = localSeatsFor(raw.localColors);
   else localColors = playersFor(PLAYER_COUNTS.includes(raw?.players) ? raw.players : DEFAULT_SETTINGS.players);
-  const difficulty = LEVELS.includes(raw?.difficulty) ? raw.difficulty : DEFAULT_DIFFICULTY;
+  const difficulty = DEFAULT_DIFFICULTY; // whatever an older save says
   const vsPlayers = PLAYER_COUNTS.includes(raw?.vsPlayers) ? raw.vsPlayers : DEFAULT_SETTINGS.vsPlayers;
   const humanColor = PLAYER_IDS.includes(raw?.humanColor) ? raw.humanColor : DEFAULT_SETTINGS.humanColor;
   const rules = { ...DEFAULT_RULES };
@@ -84,7 +84,7 @@ export function normalizeSettings(raw) {
 
 export const isDefaultRules = (rules) => Object.keys(DEFAULT_RULES).every((k) => rules[k] === DEFAULT_RULES[k]);
 
-// One-line description for the menu, e.g. "4 players - classic rules - computer: normal".
+// One-line description for the menu, e.g. "4 players - classic rules - computer: hard".
 export function summarizeSettings(settings) {
   const rules = isDefaultRules(settings.rules) ? 'classic rules' : 'custom rules';
   return `${settings.players} players - ${rules} - computer: ${settings.difficulty}`;
