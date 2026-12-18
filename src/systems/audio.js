@@ -1,6 +1,7 @@
 import diceRollingUrl from '../../sound/dice-rolling.mp3';
 import playerMoveUrl from '../../sound/player-move.wav';
 import captureUrl from '../../sound/capture.wav';
+import buttonTapUrl from '../../sound/button-tap.wav';
 
 // Sound effects and background music, made in the browser with Web Audio. Most effects are made of a few notes; the ones in SAMPLES are
 // recordings (the sound folder) and are used instead once they have loaded (until then, or where they cannot load, the notes play).
@@ -8,7 +9,7 @@ import captureUrl from '../../sound/capture.wav';
 // press. Where Web Audio is missing (tests, very old browsers) every call does nothing.
 // A recording is played `times` times like the notes are (the move sound once for every cell a piece steps). When it repeats, each play is
 // cut short and faded out when the next begins, because the recording is longer than one hop.
-export const SAMPLES = Object.freeze({ roll: diceRollingUrl, move: playerMoveUrl, capture: captureUrl });
+export const SAMPLES = Object.freeze({ roll: diceRollingUrl, move: playerMoveUrl, capture: captureUrl, click: buttonTapUrl });
 const SAMPLE_VOLUME = 0.9;
 const FADE = 0.03; // seconds
 
